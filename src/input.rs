@@ -67,11 +67,11 @@ pub fn default_camera_inputs(
     pointer_map: Res<CameraPointerMap>,
     mut controller: EventWriter<EditorCamInputEvent>,
     mut mouse_wheel: EventReader<MouseWheel>,
-    mouse_input: Res<Input<MouseButton>>,
+    mouse_input: Res<ButtonInput<MouseButton>>,
     cameras: Query<(Entity, &Camera, &EditorCam)>,
     primary_window: Query<Entity, With<PrimaryWindow>>,
 ) {
-    let orbit_start = MouseButton::Right;
+    let orbit_start = MouseButton::Middle;
     let pan_start = MouseButton::Left;
     let zoom_stop = 0.0;
 
@@ -320,7 +320,7 @@ fn screen_to_view_space(
     // Flip the Y co-ordinate origin from the top to the bottom.
     viewport_position.y = target_size.y - viewport_position.y;
     let ndc = viewport_position * 2. / target_size - DVec2::ONE;
-    let ndc_to_view = proj.get_projection_matrix().as_dmat4().inverse();
+    let ndc_to_view = proj.get_clip_from_view().as_dmat4().inverse();
     let view_near_plane = ndc_to_view.project_point3(ndc.extend(1.));
     match &proj {
         Projection::Perspective(_) => {

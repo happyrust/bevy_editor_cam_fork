@@ -8,7 +8,7 @@
 use bevy::{
     app::prelude::*,
     asset::Handle,
-    core_pipeline::{clear_color::ClearColorConfig, prelude::*, Skybox},
+    core_pipeline::{prelude::*, Skybox},
     ecs::prelude::*,
     reflect::Reflect,
     render::{prelude::*, view::RenderLayers},
@@ -111,19 +111,19 @@ impl IndependentSkyboxCamera {
                     .is_none()
             })
         {
-            camera3d.clear_color = ClearColorConfig::None;
+            camera.clear_color = ClearColorConfig::None;
             camera.hdr = true;
 
             let entity = commands
                 .spawn((
                     Camera3dBundle {
                         camera: Camera {
+                            clear_color: ClearColorConfig::None,
                             order: camera.order + editor_without_skybox.skybox_cam_order_offset,
                             hdr: true,
                             ..Default::default()
                         },
                         camera_3d: Camera3d {
-                            clear_color: bevy::core_pipeline::clear_color::ClearColorConfig::None,
                             ..Default::default()
                         },
                         projection: Projection::Perspective(PerspectiveProjection {
@@ -136,7 +136,10 @@ impl IndependentSkyboxCamera {
                         ..Default::default()
                     },
                     RenderLayers::none(),
-                    Skybox(editor_without_skybox.skybox.clone()),
+                    Skybox{
+                        image: editor_without_skybox.skybox.clone(),
+                        brightness: 1000.0,
+                    },
                     IndependentSkyboxCamera {
                         driven_by: editor_cam_entity,
                     },

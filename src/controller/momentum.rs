@@ -14,7 +14,7 @@ pub struct Momentum {
     pub pan_damping: u8,
     /// Momentum decay is constant.
     pub pan_friction: f64,
-    // The sampling window to use when a movement ends to determine the velocity of the camera when
+    /// The sampling window to use when a movement ends to determine the velocity of the camera when
     /// momentum decay begins. The higher this value, the easier it is to "flick" the camera, but
     /// the more of a velocity discontinuity will be present when momentum starts.
     pub init_pan: Duration,

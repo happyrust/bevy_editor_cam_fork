@@ -52,6 +52,7 @@ fn setup(mut commands: Commands, asset_server: Res<AssetServer>) {
         EnvironmentMapLight {
             diffuse_map: diffuse_map.clone(),
             specular_map: specular_map.clone(),
+            intensity: 1000.0,
         },
         EditorCam {
             orbit_constraint: OrbitConstraint::Free,
@@ -63,12 +64,12 @@ fn setup(mut commands: Commands, asset_server: Res<AssetServer>) {
 }
 
 fn toggle_projection(
-    keys: Res<Input<KeyCode>>,
+    keys: Res<ButtonInput<KeyCode>>,
     mut dolly: EventWriter<DollyZoomTrigger>,
     cam: Query<Entity, With<EditorCam>>,
     mut toggled: Local<bool>,
 ) {
-    if keys.just_pressed(KeyCode::P) {
+    if keys.just_pressed(KeyCode::KeyP) {
         *toggled = !*toggled;
         let target_projection = if *toggled {
             Projection::Orthographic(OrthographicProjection::default())
@@ -78,7 +79,7 @@ fn toggle_projection(
         dolly.send(DollyZoomTrigger {
             target_projection,
             camera: cam.single(),
-        })
+        });
     }
 }
 
@@ -109,14 +110,14 @@ struct StartPos(f32);
 
 fn explode(
     mut commands: Commands,
-    keys: Res<Input<KeyCode>>,
+    keys: Res<ButtonInput<KeyCode>>,
     mut toggle: Local<Option<(bool, Instant, f32)>>,
     mut explode_amount: Local<f32>,
     mut redraw: EventWriter<RequestRedraw>,
     mut parts: Query<(Entity, &mut Transform, &Aabb, Option<&StartPos>), With<Handle<Mesh>>>,
 ) {
     let animation = Duration::from_millis(2000);
-    if keys.just_pressed(KeyCode::E) {
+    if keys.just_pressed(KeyCode::KeyE) {
         let new = if let Some((last, ..)) = *toggle {
             !last
         } else {

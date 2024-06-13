@@ -1,7 +1,7 @@
 //! Renders two cameras to the same window to accomplish "split screen".
 
 use bevy::{
-    core_pipeline::{clear_color::ClearColorConfig, tonemapping::Tonemapping},
+    core_pipeline::{tonemapping::Tonemapping},
     prelude::*,
     render::camera::Viewport,
     window::WindowResized,
@@ -33,12 +33,10 @@ fn setup(mut commands: Commands, asset_server: Res<AssetServer>) {
             transform: Transform::from_xyz(0.0, 2.0, -1.0).looking_at(Vec3::ZERO, Vec3::Y),
             camera: Camera {
                 hdr: true,
-
+                clear_color: ClearColorConfig::None,
                 ..default()
             },
             camera_3d: Camera3d {
-                clear_color: ClearColorConfig::None,
-
                 ..default()
             },
             ..default()
@@ -46,6 +44,7 @@ fn setup(mut commands: Commands, asset_server: Res<AssetServer>) {
         EnvironmentMapLight {
             diffuse_map: diffuse_map.clone(),
             specular_map: specular_map.clone(),
+            intensity: 1000.0,
         },
         EditorCam::default(),
         bevy_editor_cam::extensions::independent_skybox::IndependentSkybox::new(
@@ -62,11 +61,11 @@ fn setup(mut commands: Commands, asset_server: Res<AssetServer>) {
                 // Renders the right camera after the left camera, which has a default priority of 0
                 order: 10,
                 hdr: true,
+                clear_color: ClearColorConfig::None,
                 ..default()
             },
             camera_3d: Camera3d {
                 // don't clear on the second camera because the first camera already cleared the window
-                clear_color: ClearColorConfig::None,
                 ..default()
             },
             projection: Projection::Orthographic(OrthographicProjection {
@@ -79,6 +78,7 @@ fn setup(mut commands: Commands, asset_server: Res<AssetServer>) {
         EnvironmentMapLight {
             diffuse_map: diffuse_map.clone(),
             specular_map: specular_map.clone(),
+            intensity: 1000.0,
         },
         EditorCam::default(),
         bevy_editor_cam::extensions::independent_skybox::IndependentSkybox::new(diffuse_map),

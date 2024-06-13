@@ -107,7 +107,7 @@ fn spawn_buildings(
 
 fn toggle_projection(
     mut commands: Commands,
-    keys: ResMut<Input<KeyCode>>,
+    keys: ResMut<ButtonInput<KeyCode>>,
     mut dolly: EventWriter<DollyZoomTrigger>,
     cam: Query<(Entity, &Projection), With<EditorCam>>,
 ) {
