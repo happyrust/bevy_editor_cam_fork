@@ -36,12 +36,10 @@ fn setup(mut commands: Commands, asset_server: Res<AssetServer>) {
                 clear_color: ClearColorConfig::None,
                 ..default()
             },
-            camera_3d: Camera3d {
-                ..default()
-            },
             ..default()
         },
         EnvironmentMapLight {
+            intensity: 1000.0,
             diffuse_map: diffuse_map.clone(),
             specular_map: specular_map.clone(),
             intensity: 1000.0,
@@ -49,6 +47,7 @@ fn setup(mut commands: Commands, asset_server: Res<AssetServer>) {
         EditorCam::default(),
         bevy_editor_cam::extensions::independent_skybox::IndependentSkybox::new(
             diffuse_map.clone(),
+            500.0,
         ),
         LeftCamera,
     ));
@@ -61,10 +60,6 @@ fn setup(mut commands: Commands, asset_server: Res<AssetServer>) {
                 // Renders the right camera after the left camera, which has a default priority of 0
                 order: 10,
                 hdr: true,
-                clear_color: ClearColorConfig::None,
-                ..default()
-            },
-            camera_3d: Camera3d {
                 // don't clear on the second camera because the first camera already cleared the window
                 ..default()
             },
@@ -76,12 +71,13 @@ fn setup(mut commands: Commands, asset_server: Res<AssetServer>) {
             ..default()
         },
         EnvironmentMapLight {
+            intensity: 1000.0,
             diffuse_map: diffuse_map.clone(),
             specular_map: specular_map.clone(),
             intensity: 1000.0,
         },
         EditorCam::default(),
-        bevy_editor_cam::extensions::independent_skybox::IndependentSkybox::new(diffuse_map),
+        bevy_editor_cam::extensions::independent_skybox::IndependentSkybox::new(diffuse_map, 500.0),
         RightCamera,
     ));
 }

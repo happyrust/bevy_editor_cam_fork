@@ -39,6 +39,8 @@ impl Plugin for IndependentSkyboxPlugin {
 pub struct IndependentSkybox {
     /// The image to render as a skybox.
     pub skybox: Handle<Image>,
+    /// Used to set [`Skybox::brightness`].
+    pub brightness: f32,
     /// The [`Camera::order`] of the skybox camera, offset from the camera it is tracking. This
     /// should be lower than the order of the primary camera controller camera. the default value
     /// should be sufficient for most cases. You can override this if you have a more complex use
@@ -52,9 +54,10 @@ pub struct IndependentSkybox {
 
 impl IndependentSkybox {
     /// Create a new [`IndependentSkybox`] with default settings and the provided skybox image.
-    pub fn new(skybox: Handle<Image>) -> Self {
+    pub fn new(skybox: Handle<Image>, brightness: f32) -> Self {
         Self {
             skybox,
+            brightness,
             ..Default::default()
         }
     }
@@ -64,6 +67,7 @@ impl Default for IndependentSkybox {
     fn default() -> Self {
         Self {
             skybox: Default::default(),
+            brightness: 500.0,
             skybox_cam_order_offset: -1_000,
             fov: Default::default(),
             skybox_cam: Default::default(),
@@ -100,10 +104,10 @@ impl IndependentSkyboxCamera {
     /// entity.
     pub fn spawn(
         mut commands: Commands,
-        mut editor_cams: Query<(Entity, &mut IndependentSkybox, &mut Camera3d, &mut Camera)>,
+        mut editor_cams: Query<(Entity, &mut IndependentSkybox, &mut Camera)>,
         skybox_cams: Query<&IndependentSkyboxCamera>,
     ) {
-        for (editor_cam_entity, mut editor_without_skybox, mut camera3d, mut camera) in
+        for (editor_cam_entity, mut editor_without_skybox, mut camera) in
             editor_cams.iter_mut().filter(|(_, config, ..)| {
                 config
                     .skybox_cam
@@ -121,9 +125,7 @@ impl IndependentSkyboxCamera {
                             clear_color: ClearColorConfig::None,
                             order: camera.order + editor_without_skybox.skybox_cam_order_offset,
                             hdr: true,
-                            ..Default::default()
-                        },
-                        camera_3d: Camera3d {
+                            clear_color: ClearColorConfig::None,
                             ..Default::default()
                         },
                         projection: Projection::Perspective(PerspectiveProjection {
@@ -136,9 +138,9 @@ impl IndependentSkyboxCamera {
                         ..Default::default()
                     },
                     RenderLayers::none(),
-                    Skybox{
+                    Skybox {
                         image: editor_without_skybox.skybox.clone(),
-                        brightness: 1000.0,
+                        brightness: editor_without_skybox.brightness,
                     },
                     IndependentSkyboxCamera {
                         driven_by: editor_cam_entity,
@@ -186,7 +188,7 @@ impl IndependentSkyboxCamera {
                 continue;
             };
 
-            skybox_camera.viewport = camera.viewport.clone();
+            skybox_camera.viewport.clone_from(&camera.viewport);
 
             if let Projection::Perspective(editor_perspective) = editor_projection {
                 *skybox_projection = Projection::Perspective(PerspectiveProjection {
