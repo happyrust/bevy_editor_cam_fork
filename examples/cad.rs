@@ -32,7 +32,7 @@ fn main() {
         })
         .add_systems(Startup, (setup, setup_ui))
         .add_systems(Update, (toggle_projection, explode))
-        .run()
+        .run();
 }
 
 fn setup(mut commands: Commands, asset_server: Res<AssetServer>) {

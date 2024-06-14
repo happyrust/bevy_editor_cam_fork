@@ -2,8 +2,9 @@
 //! anchor. This makes it more obvious to users what point in space the camera is rotating around,
 //! making it easier to use and understand.
 
+use bevy_color::Color;
 use crate::prelude::*;
-
+use bevy_math::Direction3d;
 use bevy_app::prelude::*;
 use bevy_ecs::prelude::*;
 use bevy_gizmos::prelude::*;
@@ -25,7 +26,7 @@ impl Plugin for AnchorIndicatorPlugin {
     }
 }
 
-/// Optional. Configures whether or not an [`EditorCam`] should show an anchor indicator when the
+/// Optional. Configures whether an [`EditorCam`] should show an anchor indicator when the
 /// camera is orbiting. The indicator will be enabled if this component is not present.
 #[derive(Debug, Component, Reflect)]
 pub struct AnchorIndicator {
