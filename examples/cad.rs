@@ -12,6 +12,7 @@ use bevy::{
     utils::Instant,
     window::RequestRedraw,
 };
+use bevy_math::Direction3d;
 use bevy_editor_cam::{
     extensions::{dolly_zoom::DollyZoomTrigger, look_to::LookToTrigger},
     prelude::*,
@@ -43,7 +44,7 @@ fn main() {
                 switch_direction,
             ),
         )
-        .run()
+        .run();
 }
 
 fn setup(mut commands: Commands, asset_server: Res<AssetServer>) {

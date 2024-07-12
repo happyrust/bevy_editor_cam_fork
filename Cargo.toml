@@ -30,14 +30,13 @@ bevy_transform = { path = "../bevy/crates/bevy_transform" }
 bevy_utils = { path = "../bevy/crates/bevy_utils" }
 bevy_window = { path = "../bevy/crates/bevy_window" }
 
+bevy_picking_core = { path = "../bevy_mod_picking/crates/bevy_picking_core"}
+
 
 # Optional
 bevy_asset = {path = "../bevy/crates/bevy_asset", optional = true}
 bevy_core_pipeline = { path = "../bevy/crates/bevy_core_pipeline", optional = true}
 bevy_gizmos = { path = "../bevy/crates/bevy_gizmos", optional = true}
-
-#bevy_picking_core = "0.17"
-bevy_picking_core = { path = "../bevy_mod_picking/crates/bevy_picking_core"}
 
 [dev-dependencies]
 bevy = { path="../bevy", default-features = false, features = [
@@ -51,7 +50,9 @@ bevy = { path="../bevy", default-features = false, features = [
     "ktx2",
     "zstd",
     "tonemapping_luts",
-    "bevy_gizmos"
+    "default_font",
+    "bevy_gizmos",
+    "multi_threaded"
 ] }
 bevy_mod_picking = { path = "../bevy_mod_picking", default-features = false, features = [
     "backend_raycast",

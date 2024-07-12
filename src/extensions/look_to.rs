@@ -2,7 +2,7 @@
 //! anchor point until it is looking in the specified direction.
 
 use std::{f32::consts::PI, time::Duration};
-
+use bevy_math::Direction3d;
 use bevy_app::prelude::*;
 use bevy_ecs::prelude::*;
 use bevy_math::{prelude::*, DQuat, DVec3};
