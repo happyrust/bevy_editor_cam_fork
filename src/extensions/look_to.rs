@@ -30,13 +30,14 @@ impl Plugin for LookToPlugin {
     }
 }
 
-/// Triggers a rotation for the specified camera.
+/// Send this event to rotate the camera about its anchor until it is looking in the given direction
+/// with the given up direction. Animation speed is configured with the [`LookTo`] resource.
 #[derive(Debug, Event)]
 pub struct LookToTrigger {
     /// The new direction to face.
-    pub target_facing_direction: Direction3d,
+    pub target_facing_direction: Dir3,
     /// The camera's "up" direction when finished moving.
-    pub target_up_direction: Direction3d,
+    pub target_up_direction: Dir3,
     /// The camera to update.
     pub camera: Entity,
 }
@@ -49,7 +50,7 @@ impl LookToTrigger {
     /// the facing direction is parallel to the fixed up direction, the up direction will be
     /// automatically selected by choosing the axis that results in the least amount of rotation.
     pub fn auto_snap_up_direction(
-        facing: Direction3d,
+        facing: Dir3,
         cam_entity: Entity,
         cam_transform: &Transform,
         cam_editor: &EditorCam,
@@ -85,7 +86,7 @@ impl LookToTrigger {
 
         LookToTrigger {
             target_facing_direction: facing,
-            target_up_direction: Direction3d::new_unchecked(up.normalize()),
+            target_up_direction: Dir3::new_unchecked(up.normalize()),
             camera: cam_entity,
         }
     }
@@ -132,10 +133,10 @@ impl LookToTrigger {
 
 struct LookToEntry {
     start: Instant,
-    initial_facing_direction: Direction3d,
-    initial_up_direction: Direction3d,
-    target_facing_direction: Direction3d,
-    target_up_direction: Direction3d,
+    initial_facing_direction: Dir3,
+    initial_up_direction: Dir3,
+    target_facing_direction: Dir3,
+    target_up_direction: Dir3,
     complete: bool,
 }
 
@@ -144,6 +145,9 @@ struct LookToEntry {
 pub struct LookTo {
     /// The duration of the "look to" transition animation.
     pub animation_duration: Duration,
+    /// The cubic curve used to animate the camera during a "look to".
+    #[reflect(ignore)]
+    pub animation_curve: CubicSegment<Vec2>,
     #[reflect(ignore)]
     map: HashMap<Entity, LookToEntry>,
 }
@@ -152,6 +156,7 @@ impl Default for LookTo {
     fn default() -> Self {
         Self {
             animation_duration: Duration::from_millis(400),
+            animation_curve: CubicSegment::new_bezier((0.25, 0.1), (0.25, 1.0)),
             map: Default::default(),
         }
     }
@@ -164,6 +169,7 @@ impl LookTo {
         mut redraw: EventWriter<RequestRedraw>,
     ) {
         let animation_duration = state.animation_duration;
+        let animation_curve = state.animation_curve;
         for (
             camera,
             LookToEntry {
@@ -182,7 +188,7 @@ impl LookTo {
             };
             let progress_t =
                 (start.elapsed().as_secs_f32() / animation_duration.as_secs_f32()).clamp(0.0, 1.0);
-            let progress = CubicSegment::new_bezier((0.25, 0.1), (0.25, 1.0)).ease(progress_t);
+            let progress = animation_curve.ease(progress_t);
 
             let rotate_around = |transform: &mut Transform, point: DVec3, rotation: DQuat| {
                 // Following lines are f64 versions of Transform::rotate_around
