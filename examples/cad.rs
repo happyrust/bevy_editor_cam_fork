@@ -2,7 +2,6 @@ use std::time::Duration;
 
 use bevy::{
     core_pipeline::{
-        bloom::BloomSettings,
         experimental::taa::{TemporalAntiAliasBundle, TemporalAntiAliasPlugin},
         tonemapping::Tonemapping,
     },
@@ -12,7 +11,7 @@ use bevy::{
     utils::Instant,
     window::RequestRedraw,
 };
-use bevy_math::Direction3d;
+use bevy_core_pipeline::bloom::Bloom;
 use bevy_editor_cam::{
     extensions::{dolly_zoom::DollyZoomTrigger, look_to::LookToTrigger},
     prelude::*,
@@ -28,7 +27,6 @@ fn main() {
         ))
         // The camera controller works with reactive rendering:
         // .insert_resource(bevy::winit::WinitSettings::desktop_app())
-        .insert_resource(Msaa::Off)
         .insert_resource(ClearColor(Color::srgb(0.15, 0.15, 0.15)))
         .insert_resource(AmbientLight {
             brightness: 0.0,
@@ -53,26 +51,25 @@ fn setup(mut commands: Commands, asset_server: Res<AssetServer>) {
     let diffuse_map = asset_server.load("environment_maps/diffuse_rgb9e5_zstd.ktx2");
     let specular_map = asset_server.load("environment_maps/specular_rgb9e5_zstd.ktx2");
 
-    commands.spawn(SceneBundle {
-        scene: asset_server.load("models/PlaneEngine/scene.gltf#Scene0"),
-        transform: Transform::from_scale(Vec3::splat(2.0)),
-        ..Default::default()
-    });
+    commands.spawn((
+        SceneRoot::from(asset_server.load("models/PlaneEngine/scene.gltf#Scene0")),
+        Transform::from_scale(Vec3::splat(2.0)),
+        GlobalTransform::default(),
+    ));
 
     let cam_trans = Transform::from_xyz(2.0, 2.0, 2.0).looking_at(Vec3::ZERO, Vec3::Y);
 
     let camera = commands
         .spawn((
-            Camera3dBundle {
-                transform: cam_trans,
-                tonemapping: Tonemapping::AcesFitted,
-                ..default()
-            },
-            BloomSettings::default(),
+            Camera3d::default(),
+            cam_trans,
+            Tonemapping::AcesFitted,
+            Bloom::default(),
             EnvironmentMapLight {
                 intensity: 1000.0,
                 diffuse_map: diffuse_map.clone(),
                 specular_map: specular_map.clone(),
+                ..Default::default()
             },
             EditorCam {
                 orbit_constraint: OrbitConstraint::Free,
@@ -88,23 +85,22 @@ fn setup(mut commands: Commands, asset_server: Res<AssetServer>) {
 fn projection_specific_render_config(
     mut commands: Commands,
     cam: Query<(Entity, &Projection), With<EditorCam>>,
-    mut msaa: ResMut<Msaa>,
 ) {
     let (entity, proj) = cam.single();
     match proj {
         Projection::Perspective(_) => {
-            *msaa = Msaa::Off;
             commands
                 .entity(entity)
                 .insert(TemporalAntiAliasBundle::default())
-                .insert(ScreenSpaceAmbientOcclusionBundle::default());
+                .insert(ScreenSpaceAmbientOcclusionBundle::default())
+                .insert(Msaa::Off);
         }
         Projection::Orthographic(_) => {
-            *msaa = Msaa::Sample4;
             commands
                 .entity(entity)
                 .remove::<TemporalJitter>()
-                .remove::<ScreenSpaceAmbientOcclusionBundle>();
+                .remove::<ScreenSpaceAmbientOcclusionBundle>()
+                .insert(Msaa::Sample4);
         }
     }
 }
@@ -118,7 +114,7 @@ fn toggle_projection(
     if keys.just_pressed(KeyCode::KeyP) {
         *toggled = !*toggled;
         let target_projection = if *toggled {
-            Projection::Orthographic(OrthographicProjection::default())
+            Projection::Orthographic(OrthographicProjection::default_3d())
         } else {
             Projection::Perspective(PerspectiveProjection::default())
         };
@@ -230,17 +226,33 @@ fn setup_ui(mut commands: Commands, camera: Entity) {
             },
         ))
         .with_children(|parent| {
+            // commands.spawn((
+            //     // Accepts a `String` or any type that converts into a `String`, such as `&str`
+            //     Text::new("hello\nbevy!"),
+            //     TextStyle {
+            //         // This font is loaded and will be used instead of the default font.
+            //         font: asset_server.load("fonts/FiraSans-Bold.ttf"),
+            //         font_size: 67.0,
+            //         ..default()
+            //     },
+            //     // Set the justification of the Text
+            //     TextBlock::new_with_justify(JustifyText::Center),
+            //     // Set the style of the Node itself.
+            //     Style {
+            //         position_type: PositionType::Absolute,
+            //         bottom: Val::Px(5.0),
+            //         right: Val::Px(5.0),
+            //         ..default()
+            //     },
+            //     ColorText,
+            // ));
+            //根据上面的参考，修改下面的内容
+
             parent.spawn(
-                TextBundle::from_sections(vec![
-                    TextSection::new("Left Mouse - Pan\n", style.clone()),
-                    TextSection::new("Right Mouse - Orbit\n", style.clone()),
-                    TextSection::new("Scroll - Zoom\n", style.clone()),
-                    TextSection::new("P - Toggle projection\n", style.clone()),
-                    TextSection::new("C - Toggle orbit constraint\n", style.clone()),
-                    TextSection::new("E - Toggle explode\n", style.clone()),
-                    TextSection::new("1-6 - Switch direction\n", style.clone()),
-                ])
-                .with_style(Style { ..default() }),
+                (
+                    Text::new("Left Mouse - Pan\nRight Mouse - Orbit\nScroll - Zoom\nP - Toggle projection\nC - Toggle orbit constraint\nE - Toggle explode\n1-6 - Switch direction\n"),
+                    style,
+                )
             );
         });
 }
@@ -255,7 +267,7 @@ fn explode(
     mut toggle: Local<Option<(bool, Instant, f32)>>,
     mut explode_amount: Local<f32>,
     mut redraw: EventWriter<RequestRedraw>,
-    mut parts: Query<(Entity, &mut Transform, &Aabb, Option<&StartPos>), With<Handle<Mesh>>>,
+    mut parts: Query<(Entity, &mut Transform, &Aabb, Option<&StartPos>), With<Mesh3d>>,
     mut matls: ResMut<Assets<StandardMaterial>>,
 ) {
     let animation = Duration::from_millis(2000);

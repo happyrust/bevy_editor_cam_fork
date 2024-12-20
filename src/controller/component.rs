@@ -21,6 +21,7 @@ use super::{
     motion::CurrentMotion,
     projections::{OrthographicSettings, PerspectiveSettings},
     smoothing::{InputQueue, Smoothing},
+    zoom::ZoomLimits,
 };
 
 /// Tracks all state of a camera's controller, including its inputs, motion, and settings.
@@ -50,6 +51,8 @@ pub struct EditorCam {
     pub enabled_motion: EnabledMotion,
     /// The type of camera orbit to use.
     pub orbit_constraint: OrbitConstraint,
+    /// Set near and far zoom limits, as well as the ability to zoom through objects.
+    pub zoom_limits: ZoomLimits,
     /// Input smoothing of camera motion.
     pub smoothing: Smoothing,
     /// Input sensitivity of the camera.
@@ -75,12 +78,15 @@ pub struct EditorCam {
     /// Current camera motion. Managed by the camera controller, but exposed publicly to allow for
     /// overriding motion.
     pub current_motion: CurrentMotion,
+
+    pub disable: bool,
 }
 
 impl Default for EditorCam {
     fn default() -> Self {
         EditorCam {
             orbit_constraint: Default::default(),
+            zoom_limits: Default::default(),
             smoothing: Default::default(),
             sensitivity: Default::default(),
             momentum: Default::default(),
@@ -90,6 +96,7 @@ impl Default for EditorCam {
             enabled_motion: Default::default(),
             current_motion: Default::default(),
             last_anchor_depth: -2.0,
+            disable: false,
         }
     }
 }
@@ -220,6 +227,7 @@ impl EditorCam {
             return;
         }
         let anchor = self.maybe_update_anchor(anchor);
+
         // Inherit current camera velocity
         let zoom_inputs = match self.current_motion {
             CurrentMotion::Stationary | CurrentMotion::Momentum { .. } => InputQueue::default(),
@@ -303,6 +311,9 @@ impl EditorCam {
         for (mut camera_controller, camera, ref mut transform, ref mut projection) in
             cameras.iter_mut()
         {
+            if camera_controller.disable{
+                continue;
+            }
             let dt = time.delta();
             camera_controller
                 .update_transform_and_projection(camera, transform, projection, &mut event, dt);
@@ -351,11 +362,11 @@ impl EditorCam {
             |perspective: &PerspectiveProjection, depth: f64| -> Option<DVec2> {
                 let target_size = camera.logical_viewport_size()?.as_dvec2();
                 // This is a strange looking, but key part of the otherwise normal looking
-                // screen-to-view transformation. What we are trying to do here is answer "if we move by
-                // one pixel in x and y, how much distance do we cover in the world at the specified
-                // depth?" Because the viewport position's origin is in the corner, we need to halve the
-                // target size, and subtract one pixel. This gets us a viewport position one pixel
-                // diagonal offset from the center of the screen.
+                // screen-to-view transformation. What we are trying to do here is answer "if we
+                // move by one pixel in x and y, how much distance do we cover in the world at the
+                // specified depth?" Because the viewport position's origin is in the corner, we
+                // need to halve the target size, and subtract one pixel. This gets us a viewport
+                // position one pixel diagonal offset from the center of the screen.
                 let mut viewport_position = target_size / 2.0 - 1.0;
                 // Flip the y-coordinate origin from the top to the bottom.
                 viewport_position.y = target_size.y - viewport_position.y;
@@ -385,22 +396,78 @@ impl EditorCam {
                 };
                 offset
             }
-            Projection::Orthographic(ortho) => DVec2::new(-ortho.scale as f64, ortho.scale as f64),
+            Projection::Orthographic(ortho) => DVec2::new(
+                -ortho.area.width() as f64 / 2.0,
+                ortho.area.height() as f64 / 2.0,
+            ),
         };
 
         let pan_translation_view_space = (pan * view_offset).extend(0.0);
 
-        let zoom_unscaled = (zoom.abs() / 60.0).powf(1.3);
-        // Varies from 0 to 1 over x = [0..inf]
-        let scaled_zoom = (1.0 - 1.0 / (zoom_unscaled + 1.0)) * zoom.signum();
+        let size_at_anchor =
+            super::zoom::length_per_pixel_at_view_space_pos(camera, *anchor).unwrap_or(0.0);
+
+        // I'm not sure why I created this mapping - maybe it was to prevent zooming through
+        // surfaces if the user really whipped the mouse:
+        //
+        // let zoom_unscaled = (zoom.abs() / 60.0)
+        //     .powf(1.3); // Varies from 0 to 1 over x = [0..inf]
+        // let zoom_input = (1.0 - 1.0 / (zoom_unscaled + 1.0)) * zoom.signum();
+        //
+        // It is roughly equivalent to just using
+        // let zoom_input = zoom * 0.01;
+        //
+        // ...so I've opted to just factor this constant out of the other scaling constants below.
+        //
+        // I recall spending a lot of time on this mapping function, but for the life of me can't
+        // remember why. Leaving this comment behind for a few releases, delete me if nothing
+        // breaks.
+
+        // The zoom input, bounded to prevent zooming past the limits.
+        let zoom_bounded = if size_at_anchor <= self.zoom_limits.min_size_per_pixel {
+            zoom.min(0.0) // Prevent zooming in further
+        } else if size_at_anchor >= self.zoom_limits.max_size_per_pixel {
+            zoom.max(0.0) // Prevent zooming out further
+        } else {
+            zoom
+        };
+
         let zoom_translation_view_space = match projection {
-            Projection::Perspective(_) => anchor.normalize() * scaled_zoom * anchor.z * -0.15,
+            Projection::Perspective(perspective) => {
+                let zoom_amount = if self.zoom_limits.zoom_through_objects {
+                    // Clamp the zoom speed at the limits
+                    zoom * size_at_anchor.clamp(
+                        self.zoom_limits.min_size_per_pixel,
+                        self.zoom_limits.max_size_per_pixel,
+                    ) as f64
+                } else {
+                    // If we cannot zoom through objects, use the bounded input
+                    zoom_bounded * size_at_anchor as f64
+                };
+                // Scale this with the perspective FOV, so zoom speed feels the same regardless.
+                anchor.normalize() * zoom_amount / perspective.fov as f64
+            }
             Projection::Orthographic(ref mut ortho) => {
-                ortho.scale *= 1.0 - scaled_zoom as f32 * 0.15;
+                // ortho.scaling_mode *= 1.0 - scaled_zoom as f32 * 0.15;
                 // We don't move the camera in z, as this is managed by another ortho system.
-                anchor.normalize() * scaled_zoom * anchor.z.abs() * 0.15 * DVec3::new(1.0, 1.0, 0.0)
+                anchor.normalize()
+                    * zoom_bounded
+                    * anchor.z.abs()
+                    * 0.0015
+                    * DVec3::new(1.0, 1.0, 0.0)
             }
         };
+
+        // If we can zoom through objects, then scoot the anchor point forward when we hit the
+        // limit. This prevents the anchor from getting closer to the camera than the minimum
+        // distance, or worse, zooming past the anchor.
+        if self.zoom_limits.zoom_through_objects
+            && size_at_anchor < self.zoom_limits.min_size_per_pixel
+            && matches!(projection, Projection::Perspective(_))
+            && zoom > 0.0
+        {
+            *anchor += zoom_translation_view_space;
+        }
 
         cam_transform.translation += (cam_transform.rotation.as_dquat()
             * (pan_translation_view_space + zoom_translation_view_space))
@@ -484,10 +551,20 @@ impl EditorCam {
             }
         }
 
-        // Prevent the anchor from going behind the camera
-        // anchor.z = dbg!(anchor.z).min(0.0);
-
         self.last_anchor_depth = anchor.z;
+    }
+
+    /// Compute the world space size of a pixel at the anchor.
+    ///
+    /// This is a robust alternative to using the distance of the camera from the anchor point.
+    /// Camera distance is not directly related to how large something is on screen - that depends
+    /// on the camera projection.
+    ///
+    /// This function correctly accounts for camera projection, and is particularly useful when
+    /// doing zoom and scale calculations.
+    pub fn length_per_pixel_at_anchor(&self, camera: &Camera) -> Option<f64> {
+        let anchor_view = self.anchor_view_space()?;
+        super::zoom::length_per_pixel_at_view_space_pos(camera, anchor_view)
     }
 
     /// The last known anchor depth. This value will always be negative.

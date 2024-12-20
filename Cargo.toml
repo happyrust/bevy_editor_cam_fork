@@ -29,19 +29,20 @@ bevy_time = { path = "../bevy/crates/bevy_time" }
 bevy_transform = { path = "../bevy/crates/bevy_transform" }
 bevy_utils = { path = "../bevy/crates/bevy_utils" }
 bevy_window = { path = "../bevy/crates/bevy_window" }
-
-bevy_picking_core = { path = "../bevy_mod_picking/crates/bevy_picking_core"}
+bevy_image = { path = "../bevy/crates/bevy_image" }
 
 
 # Optional
-bevy_asset = {path = "../bevy/crates/bevy_asset", optional = true}
-bevy_core_pipeline = { path = "../bevy/crates/bevy_core_pipeline", optional = true}
-bevy_gizmos = { path = "../bevy/crates/bevy_gizmos", optional = true}
+bevy_asset = { path = "../bevy/crates/bevy_asset", optional = true }
+bevy_core_pipeline = { path = "../bevy/crates/bevy_core_pipeline", optional = true }
+bevy_gizmos = { path = "../bevy/crates/bevy_gizmos", optional = true }
+
+#bevy_picking_core = "0.17"
+bevy_picking_core = { path = "../bevy_mod_picking/crates/bevy_picking_core" }
 
 [dev-dependencies]
-bevy = { path="../bevy", default-features = false, features = [
-    "bevy_winit",
-    "x11",
+bevy = { path = "../bevy", default-features = false, features = [
+    "bevy_gizmos",
     "bevy_gltf",
     "bevy_scene",
     "bevy_text",
@@ -49,17 +50,14 @@ bevy = { path="../bevy", default-features = false, features = [
     "bevy_winit",
     "default_font",
     "multi_threaded",
-    "png",
     "jpeg",
     "ktx2",
-    "zstd",
     "tonemapping_luts",
-    "default_font",
-    "bevy_gizmos",
-    "multi_threaded"
+    "x11",
+    "zstd",
 ] }
 bevy_mod_picking = { path = "../bevy_mod_picking", default-features = false, features = [
-    "backend_raycast",
+    # "backend_raycast",
 ] }
 bevy_framepace = { path = "../bevy_framepace" }
 #big_space = "0.4"

@@ -9,6 +9,7 @@ use bevy_app::prelude::*;
 use bevy_asset::Handle;
 use bevy_core_pipeline::{prelude::*, Skybox};
 use bevy_ecs::prelude::*;
+use bevy_image::Image;
 use bevy_reflect::prelude::*;
 use bevy_render::{prelude::*, view::RenderLayers};
 use bevy_transform::prelude::*;
@@ -138,6 +139,7 @@ impl IndependentSkyboxCamera {
                     Skybox {
                         image: editor_without_skybox.skybox.clone(),
                         brightness: editor_without_skybox.brightness,
+                        ..Default::default()
                     },
                     IndependentSkyboxCamera {
                         driven_by: editor_cam_entity,

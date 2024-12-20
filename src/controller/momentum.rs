@@ -30,10 +30,10 @@ impl Default for Momentum {
     fn default() -> Self {
         Self {
             pan_damping: 160,
-            pan_friction: 0.3,
+            pan_friction: 0.2,
             init_pan: Duration::from_millis(40),
             orbit_damping: 160,
-            orbit_friction: 0.3,
+            orbit_friction: 0.2,
             init_orbit: Duration::from_millis(60),
         }
     }

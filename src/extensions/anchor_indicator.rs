@@ -6,7 +6,6 @@ use bevy_color::Color;
 use crate::prelude::*;
 use bevy_math::Direction3d;
 use bevy_app::prelude::*;
-use bevy_color::Color;
 use bevy_ecs::prelude::*;
 use bevy_gizmos::prelude::*;
 use bevy_math::prelude::*;
@@ -81,8 +80,7 @@ pub fn draw_anchor(
             let arm_length = 0.4;
 
             gizmos.circle(
-                anchor_world,
-                Dir3::new_unchecked(cam_transform.forward().normalize()),
+                Isometry3d::from_translation(anchor_world),
                 scale,
                 gizmo_color(),
             );

@@ -44,6 +44,9 @@ impl Default for PerspectiveSettings {
 /// Updates perspective projection properties of editor cameras.
 pub fn update_perspective(mut cameras: Query<(&EditorCam, &mut Projection)>) {
     for (editor_cam, mut projection) in cameras.iter_mut() {
+        if editor_cam.disable {
+            continue;
+        }
         let Projection::Perspective(ref mut perspective) = *projection else {
             continue;
         };
@@ -85,12 +88,17 @@ impl Default for OrthographicSettings {
 /// Update the ortho camera projection and position based on the [`OrthographicSettings`].
 pub fn update_orthographic(mut cameras: Query<(&mut EditorCam, &mut Projection, &mut Transform)>) {
     for (mut editor_cam, mut projection, mut cam_transform) in cameras.iter_mut() {
+        if editor_cam.disable {
+            continue;
+        }
         let Projection::Orthographic(ref mut orthographic) = *projection else {
             continue;
         };
 
         let anchor_dist = editor_cam.last_anchor_depth().abs() as f32;
-        let target_dist = (editor_cam.orthographic.scale_to_near_clip * orthographic.scale).clamp(
+        let target_dist = (editor_cam.orthographic.scale_to_near_clip
+            * (orthographic.area.width() * orthographic.area.height()))
+        .clamp(
             editor_cam.orthographic.near_clip_limits.start,
             editor_cam.orthographic.near_clip_limits.end,
         );

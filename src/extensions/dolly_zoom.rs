@@ -28,7 +28,7 @@ impl Plugin for DollyZoomPlugin {
                 DollyZoom::update
                     .before(crate::controller::component::EditorCam::update_camera_positions),
             )
-            .add_systems(PostUpdate, DollyZoomTrigger::receive) // In PostUpdate so we don't miss users sending this in Update. DollyZoom::update will catch the changes next frame.
+            .add_systems(Last, DollyZoomTrigger::receive) // This mutates camera components, so we want to be sure it runs *after* rendering has happened. We place it in Last to ensure that we wake the next frame if needed. If we run this in PostUpdate, this can result in rendering artifacts because this will mutate projections right before rendering.
             .register_type::<DollyZoom>();
     }
 }
@@ -81,7 +81,8 @@ impl DollyZoomTrigger {
                         continue;
                     }
 
-                    let base = ortho.scale as f64 / ortho_tri_base_to_scale_factor(camera, ortho);
+                    let base = (ortho.area.width() * ortho.area.height()) as f64
+                        / ortho_tri_base_to_scale_factor(camera, ortho);
                     let new_anchor_dist = base / (ZERO_FOV / 2.0).tan();
                     let forward_dist = controller.last_anchor_depth.abs() - new_anchor_dist;
                     let next_translation = transform.forward().as_dvec3() * forward_dist;
@@ -141,7 +142,7 @@ struct ZoomEntry {
 /// Stores settings and state for the dolly zoom plugin.
 #[derive(Resource, Reflect)]
 pub struct DollyZoom {
-    /// THe duration of the dolly zoom transition animation.
+    /// The duration of the dolly zoom transition animation.
     pub animation_duration: Duration,
     /// The cubic curve used to animate the camera during a dolly zoom.
     #[reflect(ignore)]
@@ -153,8 +154,8 @@ pub struct DollyZoom {
 impl Default for DollyZoom {
     fn default() -> Self {
         Self {
-            animation_duration: Duration::from_millis(200),
-            animation_curve: CubicSegment::new_bezier((0.25, 0.1), (0.25, 1.0)),
+            animation_duration: Duration::from_millis(400),
+            animation_curve: CubicSegment::new_bezier((0.25, 0.0), (0.25, 1.0)),
             map: Default::default(),
         }
     }
@@ -221,9 +222,9 @@ impl DollyZoom {
             } else {
                 *projection = proj_end.clone();
                 if let Projection::Orthographic(ortho) = &mut *projection {
-                    let multiplier = ortho_tri_base_to_scale_factor(camera, ortho);
-
-                    ortho.scale = (*triangle_base * multiplier) as f32;
+                    // let multiplier = ortho_tri_base_to_scale_factor(camera, ortho);
+                    // let normalized_projection = ortho.scaling_mode / multiplier as f32;
+                    // ortho.scaling_mode = normalized_projection * *triangle_base as f32;
                 }
                 controller.enabled_motion = initial_enabled.clone();
                 *complete = true;
@@ -238,7 +239,8 @@ fn ortho_tri_base_to_scale_factor(camera: &Camera, ortho: &OrthographicProjectio
     if let Some(size) = camera.logical_viewport_size() {
         let (width, height) = (size.x as f64, size.y as f64);
         2.0 / match ortho.scaling_mode {
-            ScalingMode::WindowSize(pixel_scale) => height / pixel_scale as f64,
+            // ScalingMode::WindowSize(pixel_scale) => height / pixel_scale as f64,
+            ScalingMode::WindowSize => height,
             ScalingMode::AutoMin {
                 min_width,
                 min_height,
@@ -259,8 +261,8 @@ fn ortho_tri_base_to_scale_factor(camera: &Camera, ortho: &OrthographicProjectio
                     height * max_width as f64 / width
                 }
             }
-            ScalingMode::FixedVertical(viewport_height) => viewport_height as f64,
-            ScalingMode::FixedHorizontal(viewport_width) => height * viewport_width as f64 / width,
+            ScalingMode::FixedVertical{ viewport_height} => viewport_height as f64,
+            ScalingMode::FixedHorizontal{ viewport_width } => height * viewport_width as f64 / width,
             ScalingMode::Fixed { height, .. } => height as f64,
         }
     } else {
