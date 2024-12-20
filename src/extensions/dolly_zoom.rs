@@ -81,8 +81,7 @@ impl DollyZoomTrigger {
                         continue;
                     }
 
-                    let base = (ortho.area.width() * ortho.area.height()) as f64
-                        / ortho_tri_base_to_scale_factor(camera, ortho);
+                    let base = ortho.scale as f64 / ortho_tri_base_to_scale_factor(camera, ortho);
                     let new_anchor_dist = base / (ZERO_FOV / 2.0).tan();
                     let forward_dist = controller.last_anchor_depth.abs() - new_anchor_dist;
                     let next_translation = transform.forward().as_dvec3() * forward_dist;
@@ -222,9 +221,9 @@ impl DollyZoom {
             } else {
                 *projection = proj_end.clone();
                 if let Projection::Orthographic(ortho) = &mut *projection {
-                    // let multiplier = ortho_tri_base_to_scale_factor(camera, ortho);
-                    // let normalized_projection = ortho.scaling_mode / multiplier as f32;
-                    // ortho.scaling_mode = normalized_projection * *triangle_base as f32;
+                    let multiplier = ortho_tri_base_to_scale_factor(camera, ortho);
+
+                    ortho.scale = (*triangle_base * multiplier) as f32;
                 }
                 controller.enabled_motion = initial_enabled.clone();
                 *complete = true;
@@ -239,7 +238,6 @@ fn ortho_tri_base_to_scale_factor(camera: &Camera, ortho: &OrthographicProjectio
     if let Some(size) = camera.logical_viewport_size() {
         let (width, height) = (size.x as f64, size.y as f64);
         2.0 / match ortho.scaling_mode {
-            // ScalingMode::WindowSize(pixel_scale) => height / pixel_scale as f64,
             ScalingMode::WindowSize => height,
             ScalingMode::AutoMin {
                 min_width,
@@ -261,8 +259,10 @@ fn ortho_tri_base_to_scale_factor(camera: &Camera, ortho: &OrthographicProjectio
                     height * max_width as f64 / width
                 }
             }
-            ScalingMode::FixedVertical{ viewport_height} => viewport_height as f64,
-            ScalingMode::FixedHorizontal{ viewport_width } => height * viewport_width as f64 / width,
+            ScalingMode::FixedVertical { viewport_height } => viewport_height as f64,
+            ScalingMode::FixedHorizontal { viewport_width } => {
+                height * viewport_width as f64 / width
+            }
             ScalingMode::Fixed { height, .. } => height as f64,
         }
     } else {

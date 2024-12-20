@@ -2,27 +2,27 @@ use std::time::Duration;
 
 use bevy::{
     core_pipeline::{
-        experimental::taa::{TemporalAntiAliasBundle, TemporalAntiAliasPlugin},
-        tonemapping::Tonemapping,
+        bloom::Bloom, experimental::taa::TemporalAntiAliasPlugin, tonemapping::Tonemapping,
     },
-    pbr::ScreenSpaceAmbientOcclusionBundle,
+    pbr::ScreenSpaceAmbientOcclusion,
     prelude::*,
     render::{camera::TemporalJitter, primitives::Aabb},
     utils::Instant,
     window::RequestRedraw,
 };
-use bevy_core_pipeline::bloom::Bloom;
+use bevy_core_pipeline::experimental::taa::TemporalAntiAliasing;
 use bevy_editor_cam::{
     extensions::{dolly_zoom::DollyZoomTrigger, look_to::LookToTrigger},
     prelude::*,
 };
+use indoc::indoc;
 
 fn main() {
     App::new()
         .add_plugins((
             DefaultPlugins,
-            bevy_mod_picking::DefaultPickingPlugins,
             DefaultEditorCamPlugins,
+            MeshPickingPlugin,
             TemporalAntiAliasPlugin,
         ))
         // The camera controller works with reactive rendering:
@@ -52,9 +52,8 @@ fn setup(mut commands: Commands, asset_server: Res<AssetServer>) {
     let specular_map = asset_server.load("environment_maps/specular_rgb9e5_zstd.ktx2");
 
     commands.spawn((
-        SceneRoot::from(asset_server.load("models/PlaneEngine/scene.gltf#Scene0")),
+        SceneRoot(asset_server.load("models/PlaneEngine/scene.gltf#Scene0")),
         Transform::from_scale(Vec3::splat(2.0)),
-        GlobalTransform::default(),
     ));
 
     let cam_trans = Transform::from_xyz(2.0, 2.0, 2.0).looking_at(Vec3::ZERO, Vec3::Y);
@@ -69,7 +68,7 @@ fn setup(mut commands: Commands, asset_server: Res<AssetServer>) {
                 intensity: 1000.0,
                 diffuse_map: diffuse_map.clone(),
                 specular_map: specular_map.clone(),
-                ..Default::default()
+                rotation: default(),
             },
             EditorCam {
                 orbit_constraint: OrbitConstraint::Free,
@@ -84,23 +83,23 @@ fn setup(mut commands: Commands, asset_server: Res<AssetServer>) {
 
 fn projection_specific_render_config(
     mut commands: Commands,
-    cam: Query<(Entity, &Projection), With<EditorCam>>,
+    mut cam: Query<(Entity, &Projection, &mut Msaa), With<EditorCam>>,
 ) {
-    let (entity, proj) = cam.single();
+    let (entity, proj, mut msaa) = cam.single_mut();
     match proj {
         Projection::Perspective(_) => {
+            *msaa = Msaa::Off;
             commands
                 .entity(entity)
-                .insert(TemporalAntiAliasBundle::default())
-                .insert(ScreenSpaceAmbientOcclusionBundle::default())
-                .insert(Msaa::Off);
+                .insert(TemporalAntiAliasing::default())
+                .insert(ScreenSpaceAmbientOcclusion::default());
         }
         Projection::Orthographic(_) => {
+            *msaa = Msaa::Sample4;
             commands
                 .entity(entity)
                 .remove::<TemporalJitter>()
-                .remove::<ScreenSpaceAmbientOcclusionBundle>()
-                .insert(Msaa::Sample4);
+                .remove::<ScreenSpaceAmbientOcclusion>();
         }
     }
 }
@@ -208,53 +207,23 @@ fn switch_direction(
 }
 
 fn setup_ui(mut commands: Commands, camera: Entity) {
-    let style = TextStyle {
-        font_size: 20.0,
-        ..default()
-    };
-    commands
-        .spawn((
-            TargetCamera(camera),
-            NodeBundle {
-                style: Style {
-                    width: Val::Percent(100.),
-                    height: Val::Percent(100.),
-                    padding: UiRect::all(Val::Px(20.)),
-                    ..default()
-                },
-                ..default()
-            },
-        ))
-        .with_children(|parent| {
-            // commands.spawn((
-            //     // Accepts a `String` or any type that converts into a `String`, such as `&str`
-            //     Text::new("hello\nbevy!"),
-            //     TextStyle {
-            //         // This font is loaded and will be used instead of the default font.
-            //         font: asset_server.load("fonts/FiraSans-Bold.ttf"),
-            //         font_size: 67.0,
-            //         ..default()
-            //     },
-            //     // Set the justification of the Text
-            //     TextBlock::new_with_justify(JustifyText::Center),
-            //     // Set the style of the Node itself.
-            //     Style {
-            //         position_type: PositionType::Absolute,
-            //         bottom: Val::Px(5.0),
-            //         right: Val::Px(5.0),
-            //         ..default()
-            //     },
-            //     ColorText,
-            // ));
-            //根据上面的参考，修改下面的内容
-
-            parent.spawn(
-                (
-                    Text::new("Left Mouse - Pan\nRight Mouse - Orbit\nScroll - Zoom\nP - Toggle projection\nC - Toggle orbit constraint\nE - Toggle explode\n1-6 - Switch direction\n"),
-                    style,
-                )
-            );
-        });
+    let text = indoc! {"
+        Left Mouse  - Pan
+        Right Mouse - Orbit
+        Scroll      - Zoom
+        P           - Toggle projection
+        C           - Toggle orbit constraint
+        E           - Toggle explode
+        1-6         - Switch direction
+    "};
+    commands.spawn((
+        Text::new(text),
+        TextFont {
+            font_size: 20.0,
+            ..default()
+        },
+        TargetCamera(camera),
+    ));
 }
 
 #[derive(Component)]

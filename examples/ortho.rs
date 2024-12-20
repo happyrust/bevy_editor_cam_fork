@@ -1,13 +1,10 @@
 use bevy::prelude::*;
 use bevy_editor_cam::prelude::*;
+use indoc::indoc;
 
 fn main() {
     App::new()
-        .add_plugins((
-            DefaultPlugins,
-            bevy_mod_picking::DefaultPickingPlugins,
-            DefaultEditorCamPlugins,
-        ))
+        .add_plugins((DefaultPlugins, MeshPickingPlugin, DefaultEditorCamPlugins))
         .add_systems(Startup, (setup, setup_ui))
         .run();
 }
@@ -17,19 +14,19 @@ fn setup(mut commands: Commands, asset_server: Res<AssetServer>) {
     let specular_map = asset_server.load("environment_maps/specular_rgb9e5_zstd.ktx2");
 
     commands.spawn((
-        Camera3dBundle {
-            transform: Transform::from_xyz(10.0, 10.0, 10.0).looking_at(Vec3::ZERO, Vec3::Y),
-            projection: Projection::Orthographic(OrthographicProjection {
-                ..OrthographicProjection::default_3d()
-            }),
-            ..default()
-        },
+        Camera3d::default(),
+        Transform::from_xyz(10.0, 10.0, 10.0).looking_at(Vec3::ZERO, Vec3::Y),
+        Projection::Orthographic(OrthographicProjection {
+            scale: 0.01,
+            ..OrthographicProjection::default_3d()
+        }),
         EnvironmentMapLight {
             intensity: 1000.0,
             diffuse_map: diffuse_map.clone(),
             specular_map: specular_map.clone(),
-            ..Default::default()
+            rotation: default(),
         },
+        Msaa::Off,
         // This component makes the camera controllable with this plugin.
         //
         // Important: the `with_initial_anchor_depth` is critical for an orthographic camera. Unlike
@@ -61,33 +58,27 @@ fn spawn_helmets(n: usize, asset_server: &AssetServer, commands: &mut Commands) 
     for x in width.clone() {
         for y in width.clone() {
             for z in width.clone() {
-                commands.spawn((SceneBundle {
-                    scene: scene.clone(),
-                    transform: Transform::from_translation(IVec3::new(x, y, z).as_vec3() * 2.0)
+                commands.spawn((
+                    SceneRoot(scene.clone()),
+                    Transform::from_translation(IVec3::new(x, y, z).as_vec3() * 2.0)
                         .with_scale(Vec3::splat(1.)),
-                    ..default()
-                },));
+                ));
             }
         }
     }
 }
 
 fn setup_ui(mut commands: Commands) {
-    let style = TextStyle {
-        font_size: 20.0,
-        ..default()
-    };
-    commands.spawn(
-        TextBundle::from_sections(vec![
-            TextSection::new("Left Mouse - Pan\n", style.clone()),
-            TextSection::new("Right Mouse - Orbit\n", style.clone()),
-            TextSection::new("Scroll - Zoom\n", style.clone()),
-        ])
-        .with_style(Style {
-            position_type: PositionType::Absolute,
-            top: Val::Px(12.0),
-            left: Val::Px(12.0),
+    let text = indoc! {"
+        Left Mouse - Pan
+        Right Mouse - Orbit
+        Scroll - Zoom
+    "};
+    commands.spawn((
+        Text::new(text),
+        TextFont {
+            font_size: 20.0,
             ..default()
-        }),
-    );
+        },
+    ));
 }

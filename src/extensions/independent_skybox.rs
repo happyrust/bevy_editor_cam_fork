@@ -119,27 +119,26 @@ impl IndependentSkyboxCamera {
 
             let entity = commands
                 .spawn((
-                    Camera3dBundle {
-                        camera: Camera {
-                            clear_color: ClearColorConfig::None,
-                            order: camera.order + editor_without_skybox.skybox_cam_order_offset,
-                            hdr: true,
-                            ..Default::default()
-                        },
-                        projection: Projection::Perspective(PerspectiveProjection {
-                            fov: match editor_without_skybox.fov {
-                                SkyboxFov::Auto => PerspectiveProjection::default().fov,
-                                SkyboxFov::Fixed(fov) => fov,
-                            },
-                            ..Default::default()
-                        }),
+                    Camera3d::default(),
+                    Camera {
+                        order: camera.order + editor_without_skybox.skybox_cam_order_offset,
+                        hdr: true,
+                        clear_color: ClearColorConfig::None,
                         ..Default::default()
                     },
+                    Msaa::Off,
+                    Projection::Perspective(PerspectiveProjection {
+                        fov: match editor_without_skybox.fov {
+                            SkyboxFov::Auto => PerspectiveProjection::default().fov,
+                            SkyboxFov::Fixed(fov) => fov,
+                        },
+                        ..Default::default()
+                    }),
                     RenderLayers::none(),
                     Skybox {
                         image: editor_without_skybox.skybox.clone(),
                         brightness: editor_without_skybox.brightness,
-                        ..Default::default()
+                        rotation: Default::default(),
                     },
                     IndependentSkyboxCamera {
                         driven_by: editor_cam_entity,

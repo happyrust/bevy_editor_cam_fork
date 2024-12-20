@@ -31,7 +31,7 @@ use super::{
 /// # Moving the Camera
 ///
 /// The [`EditorCamPlugin`](crate::DefaultEditorCamPlugins) will automatically handle sending inputs
-/// to the camera controller using [`bevy_picking_core`] to compute pointer hit locations for mouse,
+/// to the camera controller using [`bevy_picking`] to compute pointer hit locations for mouse,
 /// touch, and pen inputs. The picking plugin allows you to specify your own picking backend, or
 /// choose from a variety of provided backends. This is important because this camera controller
 /// relies on depth information for each pointer, and using the picking plugin means it can do this
@@ -78,8 +78,6 @@ pub struct EditorCam {
     /// Current camera motion. Managed by the camera controller, but exposed publicly to allow for
     /// overriding motion.
     pub current_motion: CurrentMotion,
-
-    pub disable: bool,
 }
 
 impl Default for EditorCam {
@@ -96,7 +94,6 @@ impl Default for EditorCam {
             enabled_motion: Default::default(),
             current_motion: Default::default(),
             last_anchor_depth: -2.0,
-            disable: false,
         }
     }
 }
@@ -311,9 +308,6 @@ impl EditorCam {
         for (mut camera_controller, camera, ref mut transform, ref mut projection) in
             cameras.iter_mut()
         {
-            if camera_controller.disable{
-                continue;
-            }
             let dt = time.delta();
             camera_controller
                 .update_transform_and_projection(camera, transform, projection, &mut event, dt);
@@ -396,10 +390,7 @@ impl EditorCam {
                 };
                 offset
             }
-            Projection::Orthographic(ortho) => DVec2::new(
-                -ortho.area.width() as f64 / 2.0,
-                ortho.area.height() as f64 / 2.0,
-            ),
+            Projection::Orthographic(ortho) => DVec2::new(-ortho.scale as f64, ortho.scale as f64),
         };
 
         let pan_translation_view_space = (pan * view_offset).extend(0.0);
@@ -448,7 +439,9 @@ impl EditorCam {
                 anchor.normalize() * zoom_amount / perspective.fov as f64
             }
             Projection::Orthographic(ref mut ortho) => {
-                // ortho.scaling_mode *= 1.0 - scaled_zoom as f32 * 0.15;
+                // Constants are hand tuned to feel equivalent between perspective and ortho. Might
+                // be a better way to do this correctly, if it matters.
+                ortho.scale *= 1.0 - zoom_bounded as f32 * 0.0015;
                 // We don't move the camera in z, as this is managed by another ortho system.
                 anchor.normalize()
                     * zoom_bounded
@@ -633,14 +626,5 @@ impl Default for EnabledMotion {
             orbit: true,
             zoom: true,
         }
-    }
-}
-
-impl EnabledMotion {
-    /// Enable or disable all motions.
-    pub fn set_all(&mut self, enabled: bool) {
-        self.pan = enabled;
-        self.orbit = enabled;
-        self.zoom = enabled;
     }
 }

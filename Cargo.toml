@@ -1,6 +1,6 @@
 [package]
 name = "bevy_editor_cam"
-version = "0.3.1"
+version = "0.5.0"
 edition = "2021"
 description = "A camera controller for editors and CAD."
 license = "MIT OR Apache-2.0"
@@ -18,7 +18,7 @@ extension_independent_skybox = ["bevy_asset", "bevy_core_pipeline"]
 bevy_app = { path = "../bevy/crates/bevy_app" }
 bevy_color = { path = "../bevy/crates/bevy_color" }
 bevy_derive = { path = "../bevy/crates/bevy_derive" }
-bevy_diagnostic = { path = "../bevy/crates/bevy_diagnostic" }
+bevy_picking = { path = "../bevy/crates/bevy_picking" }
 bevy_ecs = { path = "../bevy/crates/bevy_ecs" }
 bevy_input = { path = "../bevy/crates/bevy_input" }
 bevy_log = { path = "../bevy/crates/bevy_log" }
@@ -41,7 +41,7 @@ bevy_gizmos = { path = "../bevy/crates/bevy_gizmos", optional = true }
 bevy_picking_core = { path = "../bevy_mod_picking/crates/bevy_picking_core" }
 
 [dev-dependencies]
-bevy = { path = "../bevy", default-features = false, features = [
+bevy = { path = "../bevy", features = [
     "bevy_gizmos",
     "bevy_gltf",
     "bevy_scene",
@@ -55,10 +55,7 @@ bevy = { path = "../bevy", default-features = false, features = [
     "tonemapping_luts",
     "x11",
     "zstd",
-] }
-bevy_mod_picking = { path = "../bevy_mod_picking", default-features = false, features = [
-    # "backend_raycast",
-] }
+] , default-features = true}
 bevy_framepace = { path = "../bevy_framepace" }
 #big_space = "0.4"
 rand = "0.8"
