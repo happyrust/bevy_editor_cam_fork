@@ -77,7 +77,7 @@ pub fn default_camera_inputs(
     cameras: Query<(Entity, &Camera, &EditorCam)>,
     primary_window: Query<Entity, With<PrimaryWindow>>,
 ) {
-    let orbit_start = MouseButton::Middle;
+    let orbit_start = MouseButton::Right;
     let pan_start = MouseButton::Left;
     let zoom_stop = 0.0;
 
@@ -292,8 +292,7 @@ impl EditorCamInputEvent {
                 .sum();
 
             let zoom_amount = match pointer {
-                // TODO: add pinch zoom support, probably in bevy_picking
-                //   https://github.com/bevyengine/bevy/issues/6174
+                // TODO: add pinch zoom support
                 PointerId::Mouse => mouse_wheel
                     .read()
                     .map(|mw| {

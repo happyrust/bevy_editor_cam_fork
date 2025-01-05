@@ -1,21 +1,18 @@
 use std::time::Duration;
 
 use bevy::{
-    core_pipeline::{
-        bloom::Bloom, experimental::taa::TemporalAntiAliasPlugin, tonemapping::Tonemapping,
-    },
+    core_pipeline::{bloom::Bloom, tonemapping::Tonemapping},
     pbr::ScreenSpaceAmbientOcclusion,
     prelude::*,
-    render::{camera::TemporalJitter, primitives::Aabb},
+    render::primitives::Aabb,
     utils::Instant,
     window::RequestRedraw,
 };
-use bevy_core_pipeline::experimental::taa::TemporalAntiAliasing;
+use bevy_core_pipeline::smaa::Smaa;
 use bevy_editor_cam::{
     extensions::{dolly_zoom::DollyZoomTrigger, look_to::LookToTrigger},
     prelude::*,
 };
-use indoc::indoc;
 
 fn main() {
     App::new()
@@ -23,21 +20,16 @@ fn main() {
             DefaultPlugins,
             DefaultEditorCamPlugins,
             MeshPickingPlugin,
-            TemporalAntiAliasPlugin,
+            bevy_framepace::FramepacePlugin,
         ))
         // The camera controller works with reactive rendering:
         // .insert_resource(bevy::winit::WinitSettings::desktop_app())
-        .insert_resource(ClearColor(Color::srgb(0.15, 0.15, 0.15)))
-        .insert_resource(AmbientLight {
-            brightness: 0.0,
-            ..default()
-        })
+        .insert_resource(AmbientLight::NONE)
         .add_systems(Startup, setup)
         .add_systems(
             Update,
             (
                 toggle_projection,
-                projection_specific_render_config,
                 toggle_constraint,
                 explode,
                 switch_direction,
@@ -57,10 +49,13 @@ fn setup(mut commands: Commands, asset_server: Res<AssetServer>) {
     ));
 
     let cam_trans = Transform::from_xyz(2.0, 2.0, 2.0).looking_at(Vec3::ZERO, Vec3::Y);
-
     let camera = commands
         .spawn((
             Camera3d::default(),
+            Camera {
+                hdr: true,
+                ..Default::default()
+            },
             cam_trans,
             Tonemapping::AcesFitted,
             Bloom::default(),
@@ -68,40 +63,24 @@ fn setup(mut commands: Commands, asset_server: Res<AssetServer>) {
                 intensity: 1000.0,
                 diffuse_map: diffuse_map.clone(),
                 specular_map: specular_map.clone(),
-                rotation: default(),
+                ..Default::default()
             },
             EditorCam {
                 orbit_constraint: OrbitConstraint::Free,
-                last_anchor_depth: cam_trans.translation.length() as f64,
+                last_anchor_depth: -cam_trans.translation.length() as f64,
+                orthographic: projections::OrthographicSettings {
+                    scale_to_near_clip: 1_000_f32, // Needed for SSAO to work in ortho
+                    ..Default::default()
+                },
                 ..Default::default()
             },
+            ScreenSpaceAmbientOcclusion::default(),
+            Smaa::default(),
+            Msaa::Off,
         ))
         .id();
 
     setup_ui(commands, camera);
-}
-
-fn projection_specific_render_config(
-    mut commands: Commands,
-    mut cam: Query<(Entity, &Projection, &mut Msaa), With<EditorCam>>,
-) {
-    let (entity, proj, mut msaa) = cam.single_mut();
-    match proj {
-        Projection::Perspective(_) => {
-            *msaa = Msaa::Off;
-            commands
-                .entity(entity)
-                .insert(TemporalAntiAliasing::default())
-                .insert(ScreenSpaceAmbientOcclusion::default());
-        }
-        Projection::Orthographic(_) => {
-            *msaa = Msaa::Sample4;
-            commands
-                .entity(entity)
-                .remove::<TemporalJitter>()
-                .remove::<ScreenSpaceAmbientOcclusion>();
-        }
-    }
 }
 
 fn toggle_projection(
@@ -207,7 +186,7 @@ fn switch_direction(
 }
 
 fn setup_ui(mut commands: Commands, camera: Entity) {
-    let text = indoc! {"
+    let text = indoc::indoc! {"
         Left Mouse  - Pan
         Right Mouse - Orbit
         Scroll      - Zoom
@@ -221,6 +200,10 @@ fn setup_ui(mut commands: Commands, camera: Entity) {
         TextFont {
             font_size: 20.0,
             ..default()
+        },
+        Node {
+            margin: UiRect::all(Val::Px(20.0)),
+            ..Default::default()
         },
         TargetCamera(camera),
     ));
@@ -268,6 +251,6 @@ fn explode(
         }
     }
     for (_, matl) in matls.iter_mut() {
-        matl.perceptual_roughness = matl.perceptual_roughness.clamp(0.1, 1.0)
+        matl.perceptual_roughness = matl.perceptual_roughness.clamp(0.3, 1.0)
     }
 }
