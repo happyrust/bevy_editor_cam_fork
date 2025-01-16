@@ -391,6 +391,9 @@ impl EditorCam {
                 offset
             }
             Projection::Orthographic(ortho) => DVec2::new(-ortho.scale as f64, ortho.scale as f64),
+            _ => {
+                DVec2::default()
+            }
         };
 
         let pan_translation_view_space = (pan * view_offset).extend(0.0);
@@ -448,6 +451,9 @@ impl EditorCam {
                     * anchor.z.abs()
                     * 0.0015
                     * DVec3::new(1.0, 1.0, 0.0)
+            }
+            _ => {
+                Default::default()
             }
         };
 

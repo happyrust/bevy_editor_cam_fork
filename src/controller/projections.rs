@@ -44,9 +44,9 @@ impl Default for PerspectiveSettings {
 /// Updates perspective projection properties of editor cameras.
 pub fn update_perspective(mut cameras: Query<(&EditorCam, &mut Projection)>) {
     for (editor_cam, mut projection) in cameras.iter_mut() {
-        if editor_cam.disable {
-            continue;
-        }
+        // if editor_cam.disable {
+        //     continue;
+        // }
         let Projection::Perspective(ref mut perspective) = *projection else {
             continue;
         };
@@ -94,9 +94,9 @@ impl Default for OrthographicSettings {
 /// Update the ortho camera projection and position based on the [`OrthographicSettings`].
 pub fn update_orthographic(mut cameras: Query<(&mut EditorCam, &mut Projection, &mut Transform)>) {
     for (mut editor_cam, mut projection, mut cam_transform) in cameras.iter_mut() {
-        if editor_cam.disable {
-            continue;
-        }
+        // if editor_cam.disable {
+        //     continue;
+        // }
         let Projection::Orthographic(ref mut orthographic) = *projection else {
             continue;
         };

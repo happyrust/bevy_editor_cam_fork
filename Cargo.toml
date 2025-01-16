@@ -37,8 +37,6 @@ bevy_asset = { path = "../bevy/crates/bevy_asset", optional = true }
 bevy_core_pipeline = { path = "../bevy/crates/bevy_core_pipeline", optional = true }
 bevy_gizmos = { path = "../bevy/crates/bevy_gizmos", optional = true }
 
-#bevy_picking_core = "0.17"
-bevy_picking_core = { path = "../bevy_mod_picking/crates/bevy_picking_core" }
 
 [dev-dependencies]
 bevy = { path = "../bevy", features = [
@@ -58,4 +56,5 @@ bevy = { path = "../bevy", features = [
 ] , default-features = true}
 bevy_framepace = { path = "../bevy_framepace" }
 #big_space = "0.4"
+indoc = "2.0.5"
 rand = "0.8"

@@ -77,7 +77,7 @@ pub fn default_camera_inputs(
     cameras: Query<(Entity, &Camera, &EditorCam)>,
     primary_window: Query<Entity, With<PrimaryWindow>>,
 ) {
-    let orbit_start = MouseButton::Right;
+    let orbit_start = MouseButton::Middle;
     let pan_start = MouseButton::Left;
     let zoom_stop = 0.0;
 
@@ -334,7 +334,7 @@ fn screen_to_view_space(
     let view_near_plane = ndc_to_view.project_point3(ndc.extend(1.));
     match &proj {
         Projection::Perspective(_) => {
-            // Using EPSILON because an ndc with Z = 0 returns NaNs.
+            // Using EPSILON because a ndc with Z = 0 returns NaNs.
             let view_far_plane = ndc_to_view.project_point3(ndc.extend(f64::EPSILON));
             let direction = (view_far_plane - view_near_plane).normalize();
             Some((direction / direction.z) * controller.last_anchor_depth())
@@ -344,5 +344,8 @@ fn screen_to_view_space(
             view_near_plane.y,
             controller.last_anchor_depth(),
         )),
+        _ => {
+            None
+        }
     }
 }
