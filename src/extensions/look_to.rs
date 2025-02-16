@@ -6,7 +6,9 @@ use bevy_ecs::prelude::*;
 use bevy_math::{prelude::*, DQuat, DVec3};
 use bevy_reflect::prelude::*;
 use bevy_transform::prelude::*;
-use bevy_utils::{HashMap, Instant};
+// use bevy_utils::{HashMap, Instant};
+use bevy_platform_support::time::Instant;
+use bevy_platform_support::collections::*;
 use bevy_window::RequestRedraw;
 use std::{f32::consts::PI, time::Duration};
 

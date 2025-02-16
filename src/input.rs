@@ -11,7 +11,9 @@ use bevy_math::{prelude::*, DVec2, DVec3};
 use bevy_reflect::prelude::*;
 use bevy_render::{camera::CameraProjection, prelude::*};
 use bevy_transform::prelude::*;
-use bevy_utils::hashbrown::HashMap;
+// use bevy_utils::hashbrown::HashMap;
+use bevy_platform_support::time::Instant;
+use bevy_platform_support::collections::*;
 use bevy_window::PrimaryWindow;
 
 use bevy_picking::pointer::{
@@ -285,9 +287,9 @@ impl EditorCamInputEvent {
                 .iter()
                 .filter(|m| m.pointer_id.eq(pointer))
                 .filter_map(|m| match m.action {
-                    PointerAction::Moved { delta } => Some(delta),
-                    PointerAction::Pressed { .. } => None,
-                    PointerAction::Canceled => None,
+                    PointerAction::Move { delta } => Some(delta),
+                    PointerAction::Press { .. } => None,
+                    PointerAction::Cancel | PointerAction::Release(_) | PointerAction::Scroll { .. } => None,
                 })
                 .sum();
 
