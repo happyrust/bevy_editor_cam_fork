@@ -5,7 +5,6 @@ use bevy::{
     pbr::ScreenSpaceAmbientOcclusion,
     prelude::*,
     render::primitives::Aabb,
-    utils::Instant,
     window::RequestRedraw,
 };
 use bevy_core_pipeline::smaa::Smaa;
@@ -13,6 +12,7 @@ use bevy_editor_cam::{
     extensions::{dolly_zoom::DollyZoomTrigger, look_to::LookToTrigger},
     prelude::*,
 };
+use bevy_platform_support::time::Instant;
 
 fn main() {
     App::new()
@@ -96,9 +96,9 @@ fn toggle_projection(
         } else {
             Projection::Perspective(PerspectiveProjection::default())
         };
-        dolly.send(DollyZoomTrigger {
+        dolly.write(DollyZoomTrigger {
             target_projection,
-            camera: cam.single(),
+            camera: cam.single().unwrap(),
         });
     }
 }
@@ -109,23 +109,24 @@ fn toggle_constraint(
     mut look_to: EventWriter<LookToTrigger>,
 ) {
     if keys.just_pressed(KeyCode::KeyC) {
-        let (entity, transform, mut editor) = cam.single_mut();
-        match editor.orbit_constraint {
-            OrbitConstraint::Fixed { .. } => editor.orbit_constraint = OrbitConstraint::Free,
-            OrbitConstraint::Free => {
-                editor.orbit_constraint = OrbitConstraint::Fixed {
-                    up: Vec3::Y,
-                    can_pass_tdc: false,
-                };
+        if let Ok((entity, transform, mut editor)) = cam.single_mut() {
+            match editor.orbit_constraint {
+                OrbitConstraint::Fixed { .. } => editor.orbit_constraint = OrbitConstraint::Free,
+                OrbitConstraint::Free => {
+                    editor.orbit_constraint = OrbitConstraint::Fixed {
+                        up: Vec3::Y,
+                        can_pass_tdc: false,
+                    };
 
-                look_to.send(LookToTrigger::auto_snap_up_direction(
-                    transform.forward(),
-                    entity,
-                    transform,
-                    editor.as_ref(),
-                ));
+                    look_to.write(LookToTrigger::auto_snap_up_direction(
+                        transform.forward(),
+                        entity,
+                        transform,
+                        editor.as_ref(),
+                    ));
+                }
             }
-        };
+        }
     }
 }
 
@@ -134,7 +135,7 @@ fn switch_direction(
     mut look_to: EventWriter<LookToTrigger>,
     cam: Query<(Entity, &Transform, &EditorCam)>,
 ) {
-    let (camera, transform, editor) = cam.single();
+    let (camera, transform, editor) = cam.single().unwrap();
     if keys.just_pressed(KeyCode::Digit1) {
         look_to.send(LookToTrigger::auto_snap_up_direction(
             Dir3::X,
@@ -205,7 +206,7 @@ fn setup_ui(mut commands: Commands, camera: Entity) {
             margin: UiRect::all(Val::Px(20.0)),
             ..Default::default()
         },
-        TargetCamera(camera),
+        UiTargetCamera(camera),
     ));
 }
 
@@ -234,7 +235,7 @@ fn explode(
     if let Some((toggled, start, start_amount)) = *toggle {
         let goal_amount = toggled as usize as f32;
         let t = (start.elapsed().as_secs_f32() / animation.as_secs_f32()).clamp(0.0, 1.0);
-        let progress = CubicSegment::new_bezier((0.25, 0.1), (0.25, 1.0)).ease(t);
+        let progress = CubicSegment::new_bezier_easing((0.25, 0.1), (0.25, 1.0)).ease(t);
         *explode_amount = start_amount + (goal_amount - start_amount) * progress;
         for (part, mut transform, aabb, start) in &mut parts {
             let start = if let Some(start) = start {
