@@ -159,7 +159,7 @@ impl Default for DollyZoom {
     fn default() -> Self {
         Self {
             animation_duration: Duration::from_millis(300),
-            animation_curve: CubicSegment::new_bezier((0.65, 0.0), (0.35, 1.0)),
+            animation_curve: CubicSegment::new_bezier_easing((0.65, 0.0), (0.35, 1.0)),
             map: Default::default(),
         }
     }
