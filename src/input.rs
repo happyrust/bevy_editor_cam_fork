@@ -12,8 +12,8 @@ use bevy_reflect::prelude::*;
 use bevy_render::{camera::CameraProjection, prelude::*};
 use bevy_transform::prelude::*;
 // use bevy_utils::hashbrown::HashMap;
-use bevy_platform_support::time::Instant;
-use bevy_platform_support::collections::*;
+use bevy_platform::time::Instant;
+use bevy_platform::collections::*;
 use bevy_window::PrimaryWindow;
 
 use bevy_picking::pointer::{

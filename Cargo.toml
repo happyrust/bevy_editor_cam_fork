@@ -30,7 +30,7 @@ bevy_transform = { git = "https://gitee.com/happydpc/bevy", package = "bevy_tran
 bevy_utils = { git = "https://gitee.com/happydpc/bevy", package = "bevy_utils" }
 bevy_window = { git = "https://gitee.com/happydpc/bevy", package = "bevy_window" }
 bevy_image = { git = "https://gitee.com/happydpc/bevy", package = "bevy_image" }
-bevy_platform_support = { git = "https://gitee.com/happydpc/bevy", package = "bevy_platform_support" }
+bevy_platform = { git = "https://gitee.com/happydpc/bevy", package = "bevy_platform" }
 
 # Optional
 bevy_asset = { git = "https://gitee.com/happydpc/bevy", package = "bevy_asset", optional = true }
@@ -57,3 +57,9 @@ bevy_framepace = { git = "https://gitee.com/happydpc/bevy_framepace" }
 #big_space = "0.4"
 indoc = "2.0.5"
 rand = "0.9.0"
+
+#[patch."https://gitee.com/happydpc/bevy.git"]
+#bevy = { path = "../bevy" }
+#
+#[patch."https://gitee.com/happydpc/bevy_framepace.git"]
+#bevy_framepace = { path = "../bevy_framepace" }

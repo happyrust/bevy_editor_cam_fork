@@ -12,9 +12,9 @@ use bevy_reflect::prelude::*;
 use bevy_render::prelude::*;
 use bevy_time::prelude::*;
 use bevy_transform::prelude::*;
-// use bevy_platform_support::time::Instant;
+// use bevy_platform::time::Instant;
 use bevy_window::RequestRedraw;
-use bevy_platform_support::time::Instant;
+use bevy_platform::time::Instant;
 
 use super::{
     inputs::MotionInputs,

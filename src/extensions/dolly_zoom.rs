@@ -13,8 +13,8 @@ use bevy_render::{camera::ScalingMode, prelude::*};
 use bevy_transform::prelude::*;
 // use bevy_utils::{HashMap, Instant};
 use bevy_window::RequestRedraw;
-use bevy_platform_support::time::Instant;
-use bevy_platform_support::collections::*;
+use bevy_platform::time::Instant;
+use bevy_platform::collections::*;
 
 use crate::prelude::{motion::CurrentMotion, EditorCam, EnabledMotion};
 
