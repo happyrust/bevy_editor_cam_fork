@@ -21,8 +21,8 @@ impl Plugin for AnchorIndicatorPlugin {
         app.add_systems(
             PostUpdate,
             draw_anchor
-                .after(bevy_transform::TransformSystem::TransformPropagate)
-                .after(bevy_render::camera::CameraUpdateSystem),
+                .after(bevy_transform::TransformSystems::Propagate)
+                .after(bevy_render::camera::CameraUpdateSystems),
         )
         .register_type::<AnchorIndicator>();
     }

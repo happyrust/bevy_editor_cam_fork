@@ -1,13 +1,8 @@
 use std::time::Duration;
 
 use bevy::{
-    core_pipeline::{bloom::Bloom, tonemapping::Tonemapping},
-    pbr::ScreenSpaceAmbientOcclusion,
-    prelude::*,
-    render::primitives::Aabb,
-    window::RequestRedraw,
+    anti_aliasing::smaa::Smaa, core_pipeline::{bloom::Bloom, tonemapping::Tonemapping}, pbr::ScreenSpaceAmbientOcclusion, prelude::*, render::primitives::Aabb, window::RequestRedraw
 };
-use bevy_core_pipeline::smaa::Smaa;
 use bevy_editor_cam::{
     extensions::{dolly_zoom::DollyZoomTrigger, look_to::LookToTrigger},
     prelude::*,
@@ -137,7 +132,7 @@ fn switch_direction(
 ) {
     let (camera, transform, editor) = cam.single().unwrap();
     if keys.just_pressed(KeyCode::Digit1) {
-        look_to.send(LookToTrigger::auto_snap_up_direction(
+        look_to.write(LookToTrigger::auto_snap_up_direction(
             Dir3::X,
             camera,
             transform,
@@ -145,7 +140,7 @@ fn switch_direction(
         ));
     }
     if keys.just_pressed(KeyCode::Digit2) {
-        look_to.send(LookToTrigger::auto_snap_up_direction(
+        look_to.write(LookToTrigger::auto_snap_up_direction(
             Dir3::Z,
             camera,
             transform,
@@ -153,7 +148,7 @@ fn switch_direction(
         ));
     }
     if keys.just_pressed(KeyCode::Digit3) {
-        look_to.send(LookToTrigger::auto_snap_up_direction(
+        look_to.write(LookToTrigger::auto_snap_up_direction(
             Dir3::NEG_X,
             camera,
             transform,
@@ -161,7 +156,7 @@ fn switch_direction(
         ));
     }
     if keys.just_pressed(KeyCode::Digit4) {
-        look_to.send(LookToTrigger::auto_snap_up_direction(
+        look_to.write(LookToTrigger::auto_snap_up_direction(
             Dir3::NEG_Z,
             camera,
             transform,
@@ -169,7 +164,7 @@ fn switch_direction(
         ));
     }
     if keys.just_pressed(KeyCode::Digit5) {
-        look_to.send(LookToTrigger::auto_snap_up_direction(
+        look_to.write(LookToTrigger::auto_snap_up_direction(
             Dir3::Y,
             camera,
             transform,
@@ -177,7 +172,7 @@ fn switch_direction(
         ));
     }
     if keys.just_pressed(KeyCode::Digit6) {
-        look_to.send(LookToTrigger::auto_snap_up_direction(
+        look_to.write(LookToTrigger::auto_snap_up_direction(
             Dir3::NEG_Y,
             camera,
             transform,
@@ -248,7 +243,7 @@ fn explode(
             transform.translation.y = *explode_amount * (start) * 2.0;
         }
         if t < 1.0 {
-            redraw.send(RequestRedraw);
+            redraw.write(RequestRedraw);
         }
     }
     for (_, matl) in matls.iter_mut() {

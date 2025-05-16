@@ -104,7 +104,7 @@ impl LookToTrigger {
             let Ok((mut controller, transform)) = cameras.get_mut(event.camera) else {
                 continue;
             };
-            redraw.send(RequestRedraw);
+            redraw.write(RequestRedraw);
 
             state
                 .map
@@ -227,7 +227,7 @@ impl LookTo {
             if progress_t >= 1.0 {
                 *complete = true;
             }
-            redraw.send(RequestRedraw);
+            redraw.write(RequestRedraw);
         }
         state.map.retain(|_, v| !v.complete);
     }

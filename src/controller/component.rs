@@ -351,7 +351,7 @@ impl EditorCam {
         };
 
         // If there is no motion, we will have already early-exited.
-        redraw.send(RequestRedraw);
+        redraw.write(RequestRedraw);
 
         let screen_to_view_space_at_depth =
             |perspective: &PerspectiveProjection, depth: f64| -> Option<DVec2> {

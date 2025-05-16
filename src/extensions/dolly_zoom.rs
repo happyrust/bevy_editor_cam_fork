@@ -60,7 +60,7 @@ impl DollyZoomTrigger {
             else {
                 continue;
             };
-            redraw.send(RequestRedraw);
+            redraw.write(RequestRedraw);
             let (fov_start, triangle_base) = match &*proj {
                 Projection::Perspective(perspective) => {
                     if let Projection::Perspective(PerspectiveProjection {
@@ -234,7 +234,7 @@ impl DollyZoom {
                 controller.enabled_motion = initial_enabled.clone();
                 *complete = true;
             }
-            redraw.send(RequestRedraw);
+            redraw.write(RequestRedraw);
         }
         state.map.retain(|_, v| !v.complete);
     }
