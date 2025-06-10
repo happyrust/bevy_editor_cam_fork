@@ -31,7 +31,7 @@ fn setup(mut commands: Commands, asset_server: Res<AssetServer>) {
         Camera3d::default(),
         Transform::from_xyz(0.0, 2.0, -1.0).looking_at(Vec3::ZERO, Vec3::Y),
         Camera {
-            hdr: true,
+
             clear_color: ClearColorConfig::None,
             ..default()
         },
@@ -57,7 +57,7 @@ fn setup(mut commands: Commands, asset_server: Res<AssetServer>) {
         Camera {
             // Renders the right camera after the left camera, which has a default priority of 0
             order: 10,
-            hdr: true,
+
             // don't clear on the second camera because the first camera already cleared the window
             clear_color: ClearColorConfig::None,
             ..default()

@@ -48,7 +48,7 @@ fn setup(mut commands: Commands, asset_server: Res<AssetServer>) {
         .spawn((
             Camera3d::default(),
             Camera {
-                hdr: true,
+
                 ..Default::default()
             },
             cam_trans,
