@@ -1,16 +1,15 @@
 //! A `bevy_editor_cam` extension that adds the ability to smoothly rotate the camera about its
 //! anchor point until it is looking in the specified direction.
 
+use std::{f32::consts::PI, time::Duration};
+
 use bevy_app::prelude::*;
 use bevy_ecs::prelude::*;
 use bevy_math::{prelude::*, DQuat, DVec3};
+use bevy_platform::{collections::HashMap, time::Instant};
 use bevy_reflect::prelude::*;
 use bevy_transform::prelude::*;
-// use bevy_utils::{HashMap, Instant};
-use bevy_platform::time::Instant;
-use bevy_platform::collections::*;
 use bevy_window::RequestRedraw;
-use std::{f32::consts::PI, time::Duration};
 
 use crate::prelude::*;
 

@@ -25,7 +25,7 @@ impl Plugin for IndependentSkyboxPlugin {
             (
                 IndependentSkyboxCamera::spawn,
                 IndependentSkyboxCamera::despawn,
-                // apply_deferred,
+                ApplyDeferred,
                 IndependentSkyboxCamera::update,
             )
                 .chain(),
@@ -120,18 +120,17 @@ impl IndependentSkyboxCamera {
             })
         {
             camera.clear_color = ClearColorConfig::None;
-            // camera.hdr = true;
+            camera.hdr = true;
 
             let entity = commands
                 .spawn((
                     Camera3d::default(),
                     Camera {
                         order: camera.order + editor_without_skybox.skybox_cam_order_offset,
-                        //
+                        hdr: true,
                         clear_color: ClearColorConfig::None,
                         ..Default::default()
                     },
-                    Msaa::Off,
                     Projection::Perspective(PerspectiveProjection {
                         fov: match editor_without_skybox.fov {
                             SkyboxFov::Auto => PerspectiveProjection::default().fov,

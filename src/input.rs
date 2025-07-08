@@ -8,12 +8,10 @@ use bevy_input::{
     prelude::*,
 };
 use bevy_math::{prelude::*, DVec2, DVec3};
+use bevy_platform::collections::HashMap;
 use bevy_reflect::prelude::*;
 use bevy_render::{camera::CameraProjection, prelude::*};
 use bevy_transform::prelude::*;
-// use bevy_utils::hashbrown::HashMap;
-use bevy_platform::time::Instant;
-use bevy_platform::collections::*;
 use bevy_window::PrimaryWindow;
 
 use bevy_picking::pointer::{
@@ -79,7 +77,7 @@ pub fn default_camera_inputs(
     cameras: Query<(Entity, &Camera, &EditorCam)>,
     primary_window: Query<Entity, With<PrimaryWindow>>,
 ) {
-    let orbit_start = MouseButton::Middle;
+    let orbit_start = MouseButton::Right;
     let pan_start = MouseButton::Left;
     let zoom_stop = 0.0;
 
@@ -289,7 +287,8 @@ impl EditorCamInputEvent {
                 .filter_map(|m| match m.action {
                     PointerAction::Move { delta } => Some(delta),
                     PointerAction::Press { .. } => None,
-                    PointerAction::Cancel | PointerAction::Release(_) | PointerAction::Scroll { .. } => None,
+                    PointerAction::Cancel => None,
+                    _ => None,
                 })
                 .sum();
 
@@ -335,8 +334,8 @@ fn screen_to_view_space(
     let ndc_to_view = proj.get_clip_from_view().as_dmat4().inverse();
     let view_near_plane = ndc_to_view.project_point3(ndc.extend(1.));
     match &proj {
-        Projection::Perspective(_) => {
-            // Using EPSILON because a ndc with Z = 0 returns NaNs.
+        Projection::Perspective(_) | Projection::Custom(_) => {
+            // Using EPSILON because an NDC with Z = 0 returns NaNs.
             let view_far_plane = ndc_to_view.project_point3(ndc.extend(f64::EPSILON));
             let direction = (view_far_plane - view_near_plane).normalize();
             Some((direction / direction.z) * controller.last_anchor_depth())
@@ -346,8 +345,5 @@ fn screen_to_view_space(
             view_near_plane.y,
             controller.last_anchor_depth(),
         )),
-        _ => {
-            None
-        }
     }
 }

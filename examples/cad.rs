@@ -1,13 +1,18 @@
 use std::time::Duration;
 
 use bevy::{
-    anti_aliasing::smaa::Smaa, core_pipeline::{bloom::Bloom, tonemapping::Tonemapping}, pbr::ScreenSpaceAmbientOcclusion, prelude::*, render::primitives::Aabb, window::RequestRedraw
+    core_pipeline::{bloom::Bloom, tonemapping::Tonemapping},
+    pbr::ScreenSpaceAmbientOcclusion,
+    platform::time::Instant,
+    prelude::*,
+    render::primitives::Aabb,
+    window::RequestRedraw,
 };
+use bevy_core_pipeline::smaa::Smaa;
 use bevy_editor_cam::{
     extensions::{dolly_zoom::DollyZoomTrigger, look_to::LookToTrigger},
     prelude::*,
 };
-use bevy_platform::time::Instant;
 
 fn main() {
     App::new()
@@ -48,7 +53,7 @@ fn setup(mut commands: Commands, asset_server: Res<AssetServer>) {
         .spawn((
             Camera3d::default(),
             Camera {
-
+                hdr: true,
                 ..Default::default()
             },
             cam_trans,
@@ -104,24 +109,23 @@ fn toggle_constraint(
     mut look_to: EventWriter<LookToTrigger>,
 ) {
     if keys.just_pressed(KeyCode::KeyC) {
-        if let Ok((entity, transform, mut editor)) = cam.single_mut() {
-            match editor.orbit_constraint {
-                OrbitConstraint::Fixed { .. } => editor.orbit_constraint = OrbitConstraint::Free,
-                OrbitConstraint::Free => {
-                    editor.orbit_constraint = OrbitConstraint::Fixed {
-                        up: Vec3::Y,
-                        can_pass_tdc: false,
-                    };
+        let (entity, transform, mut editor) = cam.single_mut().unwrap();
+        match editor.orbit_constraint {
+            OrbitConstraint::Fixed { .. } => editor.orbit_constraint = OrbitConstraint::Free,
+            OrbitConstraint::Free => {
+                editor.orbit_constraint = OrbitConstraint::Fixed {
+                    up: Vec3::Y,
+                    can_pass_tdc: false,
+                };
 
-                    look_to.write(LookToTrigger::auto_snap_up_direction(
-                        transform.forward(),
-                        entity,
-                        transform,
-                        editor.as_ref(),
-                    ));
-                }
+                look_to.write(LookToTrigger::auto_snap_up_direction(
+                    transform.forward(),
+                    entity,
+                    transform,
+                    editor.as_ref(),
+                ));
             }
-        }
+        };
     }
 }
 

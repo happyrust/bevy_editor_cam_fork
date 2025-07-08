@@ -8,13 +8,12 @@ use std::{
 use bevy_ecs::prelude::*;
 use bevy_log::prelude::*;
 use bevy_math::{prelude::*, DMat4, DQuat, DVec2, DVec3};
+use bevy_platform::time::Instant;
 use bevy_reflect::prelude::*;
 use bevy_render::prelude::*;
 use bevy_time::prelude::*;
 use bevy_transform::prelude::*;
-// use bevy_platform::time::Instant;
 use bevy_window::RequestRedraw;
-use bevy_platform::time::Instant;
 
 use super::{
     inputs::MotionInputs,
@@ -392,8 +391,9 @@ impl EditorCam {
                 offset
             }
             Projection::Orthographic(ortho) => DVec2::new(-ortho.scale as f64, ortho.scale as f64),
-            _ => {
-                DVec2::default()
+            Projection::Custom(_) => {
+                error_once!("Custom projections are not supported.");
+                return;
             }
         };
 
@@ -453,8 +453,9 @@ impl EditorCam {
                     * 0.0015
                     * DVec3::new(1.0, 1.0, 0.0)
             }
-            _ => {
-                Default::default()
+            Projection::Custom(_) => {
+                error_once!("Custom projections are not supported.");
+                return;
             }
         };
 

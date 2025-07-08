@@ -7,14 +7,13 @@ use std::time::Duration;
 
 use bevy_app::prelude::*;
 use bevy_ecs::prelude::*;
+use bevy_log::error_once;
 use bevy_math::prelude::*;
+use bevy_platform::{collections::HashMap, time::Instant};
 use bevy_reflect::prelude::*;
 use bevy_render::{camera::ScalingMode, prelude::*};
 use bevy_transform::prelude::*;
-// use bevy_utils::{HashMap, Instant};
 use bevy_window::RequestRedraw;
-use bevy_platform::time::Instant;
-use bevy_platform::collections::*;
 
 use crate::prelude::{motion::CurrentMotion, EditorCam, EnabledMotion};
 
@@ -93,8 +92,9 @@ impl DollyZoomTrigger {
 
                     (ZERO_FOV as f32, base)
                 }
-                _ => {
-                    (0.0, 0.0)
+                Projection::Custom(_) => {
+                    error_once!("Custom projections are not supported.");
+                    return;
                 }
             };
 
@@ -205,7 +205,10 @@ impl DollyZoom {
             let fov_end = match &*proj_end {
                 Projection::Perspective(perspective) => perspective.fov as f64,
                 Projection::Orthographic(_) => ZERO_FOV,
-                _ => ZERO_FOV,
+                Projection::Custom(_) => {
+                    error_once!("Custom projections are not supported.");
+                    return;
+                }
             };
             let progress = start.elapsed().as_secs_f32() / animation_duration.as_secs_f32();
             let progress = animation_curve.ease(progress);

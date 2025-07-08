@@ -1,6 +1,6 @@
 [package]
 name = "bevy_editor_cam"
-version = "0.5.0"
+version = "0.6.0"
 edition = "2021"
 description = "A camera controller for editors and CAD."
 license = "MIT OR Apache-2.0"
@@ -18,27 +18,33 @@ extension_independent_skybox = ["bevy_asset", "bevy_core_pipeline"]
 bevy_app = { git = "https://gitee.com/happydpc/bevy", package = "bevy_app" }
 bevy_color = { git = "https://gitee.com/happydpc/bevy", package = "bevy_color" }
 bevy_derive = { git = "https://gitee.com/happydpc/bevy", package = "bevy_derive" }
-bevy_picking = { git = "https://gitee.com/happydpc/bevy", package = "bevy_picking" }
 bevy_ecs = { git = "https://gitee.com/happydpc/bevy", package = "bevy_ecs" }
+bevy_image = { git = "https://gitee.com/happydpc/bevy", package = "bevy_image" }
 bevy_input = { git = "https://gitee.com/happydpc/bevy", package = "bevy_input" }
 bevy_log = { git = "https://gitee.com/happydpc/bevy", package = "bevy_log" }
 bevy_math = { git = "https://gitee.com/happydpc/bevy", package = "bevy_math" }
+bevy_picking = { git = "https://gitee.com/happydpc/bevy", package = "bevy_picking" }
 bevy_reflect = { git = "https://gitee.com/happydpc/bevy", package = "bevy_reflect" }
 bevy_render = { git = "https://gitee.com/happydpc/bevy", package = "bevy_render" }
 bevy_time = { git = "https://gitee.com/happydpc/bevy", package = "bevy_time" }
 bevy_transform = { git = "https://gitee.com/happydpc/bevy", package = "bevy_transform" }
 bevy_utils = { git = "https://gitee.com/happydpc/bevy", package = "bevy_utils" }
 bevy_window = { git = "https://gitee.com/happydpc/bevy", package = "bevy_window" }
-bevy_image = { git = "https://gitee.com/happydpc/bevy", package = "bevy_image" }
 bevy_platform = { git = "https://gitee.com/happydpc/bevy", package = "bevy_platform" }
-
 # Optional
 bevy_asset = { git = "https://gitee.com/happydpc/bevy", package = "bevy_asset", optional = true }
 bevy_core_pipeline = { git = "https://gitee.com/happydpc/bevy", package = "bevy_core_pipeline", optional = true }
 bevy_gizmos = { git = "https://gitee.com/happydpc/bevy", package = "bevy_gizmos", optional = true }
 
 [dev-dependencies]
-bevy = { git = "https://gitee.com/happydpc/bevy", features = [
+bevy_framepace = { git = "https://gitee.com/happydpc/bevy_framepace" }
+big_space = "0.10.0"
+indoc = "2.0.5"
+rand = "0.9"
+
+[dev-dependencies.bevy]
+git = "https://gitee.com/happydpc/bevy"
+features = [
     "bevy_gizmos",
     "bevy_gltf",
     "bevy_scene",
@@ -52,14 +58,46 @@ bevy = { git = "https://gitee.com/happydpc/bevy", features = [
     "tonemapping_luts",
     "x11",
     "zstd",
-] , default-features = true}
-bevy_framepace = { git = "https://gitee.com/happydpc/bevy_framepace" }
-#big_space = "0.4"
-indoc = "2.0.5"
-rand = "0.9.0"
+]
+default-features = true
 
 #[patch."https://gitee.com/happydpc/bevy.git"]
 #bevy = { path = "../bevy" }
 #
 #[patch."https://gitee.com/happydpc/bevy_framepace.git"]
 #bevy_framepace = { path = "../bevy_framepace" }
+
+[[example]]
+name = "cad"
+path = "examples/cad.rs"
+required-features = ["default"]
+
+[[example]]
+name = "floating_origin"
+path = "examples/floating_origin.rs"
+required-features = ["default"]
+
+[[example]]
+name = "map"
+path = "examples/map.rs"
+required-features = ["default"]
+
+[[example]]
+name = "minimal"
+path = "examples/minimal.rs"
+required-features = ["default"]
+
+[[example]]
+name = "ortho"
+path = "examples/ortho.rs"
+required-features = ["default"]
+
+[[example]]
+name = "split_screen"
+path = "examples/split_screen.rs"
+required-features = ["default"]
+
+[[example]]
+name = "zoom_limits"
+path = "examples/zoom_limits.rs"
+required-features = ["default"]
