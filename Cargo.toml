@@ -58,6 +58,10 @@ features = [
     "x11",
     "zstd_rust",
 ]
+
+[lints.clippy]
+type_complexity = "allow"
+
 [[example]]
 name = "cad"
 path = "examples/cad.rs"

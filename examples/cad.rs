@@ -1,3 +1,11 @@
+//! Showcases how a pan-orbit-zoom camera can be used to inspect a CAD model.
+//!
+//! Features:
+//! - Smoothly between perspective and orthographic projection (P)
+//! - Toggle between free and constrained orbit (should the camera always be "facing up"?) (C)
+//! - Snap to 6 axis-aligned views (1-6)
+//! - Explode the model, separating its parts for inspection (E)
+
 use std::time::Duration;
 
 use bevy::{
@@ -200,6 +208,7 @@ fn setup_ui(mut commands: Commands, camera: Entity) {
             margin: UiRect::all(Val::Px(20.0)),
             ..Default::default()
         },
+        Pickable::IGNORE,
         UiTargetCamera(camera),
     ));
 }
@@ -207,7 +216,6 @@ fn setup_ui(mut commands: Commands, camera: Entity) {
 #[derive(Component)]
 struct StartPos(f32);
 
-#[allow(clippy::type_complexity)]
 fn explode(
     mut commands: Commands,
     keys: Res<ButtonInput<KeyCode>>,
