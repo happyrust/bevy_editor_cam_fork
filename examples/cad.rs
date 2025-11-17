@@ -25,7 +25,7 @@ fn main() {
             DefaultPlugins,
             DefaultEditorCamPlugins,
             MeshPickingPlugin,
-            bevy_framepace::FramepacePlugin,
+            // bevy_framepace::FramepacePlugin,
         ))
         // The camera controller works with reactive rendering:
         // .insert_resource(bevy::winit::WinitSettings::desktop_app())
