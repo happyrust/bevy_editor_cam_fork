@@ -305,9 +305,7 @@ impl EditorCam {
         mut event: MessageWriter<RequestRedraw>,
         time: Res<Time>,
     ) {
-        for (mut camera_controller, camera, ref mut transform, ref mut projection) in
-            cameras.iter_mut()
-        {
+        for (mut camera_controller, camera, transform, projection) in cameras.iter_mut() {
             let dt = time.delta();
             camera_controller
                 .update_transform_and_projection(camera, transform, projection, &mut event, dt);
@@ -318,7 +316,7 @@ impl EditorCam {
     pub fn update_transform_and_projection(
         &mut self,
         camera: &Camera,
-        cam_transform: Mut<Transform>,
+        mut cam_transform: Mut<Transform>,
         mut projection: Mut<Projection>,
         redraw: &mut MessageWriter<RequestRedraw>,
         delta_time: Duration,
@@ -382,7 +380,7 @@ impl EditorCam {
                 Some(view_pos.truncate())
             };
 
-        let view_offset = match projection {
+        let view_offset = match &*projection {
             Projection::Perspective(perspective) => {
                 let Some(offset) = screen_to_view_space_at_depth(perspective, anchor.z) else {
                     error!("Malformed camera");
@@ -427,7 +425,7 @@ impl EditorCam {
             zoom
         };
 
-        let zoom_translation_view_space = match projection {
+        let zoom_translation_view_space = match &mut *projection {
             Projection::Perspective(perspective) => {
                 let zoom_amount = if self.zoom_limits.zoom_through_objects {
                     // Clamp the zoom speed at the limits
@@ -442,7 +440,7 @@ impl EditorCam {
                 // Scale this with the perspective FOV, so zoom speed feels the same regardless.
                 anchor.normalize() * zoom_amount / perspective.fov as f64
             }
-            Projection::Orthographic(ref mut ortho) => {
+            Projection::Orthographic(ortho) => {
                 // Constants are hand tuned to feel equivalent between perspective and ortho. Might
                 // be a better way to do this correctly, if it matters.
                 ortho.scale *= 1.0 - zoom_bounded as f32 * 0.0015;
@@ -464,13 +462,14 @@ impl EditorCam {
         // distance, or worse, zooming past the anchor.
         if self.zoom_limits.zoom_through_objects
             && size_at_anchor < self.zoom_limits.min_size_per_pixel
-            && matches!(projection, Projection::Perspective(_))
+            && matches!(&*projection, Projection::Perspective(_))
             && zoom > 0.0
         {
             *anchor += zoom_translation_view_space;
         }
 
-        cam_transform.translation += (cam_transform.rotation.as_dquat()
+        let rotation = cam_transform.rotation;
+        cam_transform.translation += (rotation.as_dquat()
             * (pan_translation_view_space + zoom_translation_view_space))
             .as_vec3();
 
@@ -531,23 +530,27 @@ impl EditorCam {
 
                     match [pitch == DQuat::IDENTITY, yaw == DQuat::IDENTITY] {
                         [true, true] => (),
-                        [true, false] => rotate_around(cam_transform, anchor_world, yaw),
-                        [false, true] => rotate_around(cam_transform, anchor_world, pitch),
-                        [false, false] => rotate_around(cam_transform, anchor_world, yaw * pitch),
+                        [true, false] => rotate_around(&mut cam_transform, anchor_world, yaw),
+                        [false, true] => rotate_around(&mut cam_transform, anchor_world, pitch),
+                        [false, false] => {
+                            rotate_around(&mut cam_transform, anchor_world, yaw * pitch)
+                        }
                     };
 
                     let how_upright = cam_transform.up().angle_between(up).abs();
                     // Orient the camera so up always points up (roll).
                     if how_upright > epsilon && how_upright < FRAC_PI_2 - epsilon {
-                        cam_transform.look_to(cam_transform.forward(), up);
+                        let forward = cam_transform.forward();
+                        cam_transform.look_to(forward, up);
                     } else if how_upright > FRAC_PI_2 + epsilon && how_upright < PI - epsilon {
-                        cam_transform.look_to(cam_transform.forward(), -up);
+                        let forward = cam_transform.forward();
+                        cam_transform.look_to(forward, -up);
                     }
                 }
                 OrbitConstraint::Free => {
                     let rotation =
                         DQuat::from_axis_angle(orbit_axis_world, orbit.length() * orbit_multiplier);
-                    rotate_around(cam_transform, anchor_world, rotation);
+                    rotate_around(&mut cam_transform, anchor_world, rotation);
                 }
             }
         }
