@@ -301,7 +301,7 @@ impl EditorCam {
 
     /// Called once every frame to compute motions and update the transforms of all [`EditorCam`]s
     pub fn update_camera_positions(
-        mut cameras: Query<(&mut EditorCam, &Camera, &mut Transform, &mut Projection)>,
+        mut cameras: Query<(&mut EditorCam, &Camera, Mut<Transform>, Mut<Projection>)>,
         mut event: MessageWriter<RequestRedraw>,
         time: Res<Time>,
     ) {
@@ -318,8 +318,8 @@ impl EditorCam {
     pub fn update_transform_and_projection(
         &mut self,
         camera: &Camera,
-        cam_transform: &mut Transform,
-        projection: &mut Projection,
+        cam_transform: Mut<Transform>,
+        mut projection: Mut<Projection>,
         redraw: &mut MessageWriter<RequestRedraw>,
         delta_time: Duration,
     ) {

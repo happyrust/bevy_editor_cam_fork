@@ -49,7 +49,7 @@ impl DollyZoomTrigger {
     fn receive(
         mut events: MessageReader<Self>,
         mut state: ResMut<DollyZoom>,
-        mut cameras: Query<(&Camera, &mut Projection, &mut EditorCam, &mut Transform)>,
+        mut cameras: Query<(&Camera, Mut<Projection>, Mut<EditorCam>, Mut<Transform>)>,
         mut redraw: MessageWriter<RequestRedraw>,
     ) {
         for event in events.read() {
@@ -167,7 +167,7 @@ impl Default for DollyZoom {
 impl DollyZoom {
     fn update(
         mut state: ResMut<Self>,
-        mut cameras: Query<(&Camera, &mut Projection, &mut Transform, &mut EditorCam)>,
+        mut cameras: Query<(&Camera, Mut<Projection>, Mut<Transform>, &mut EditorCam)>,
         mut redraw: MessageWriter<RequestRedraw>,
     ) {
         let animation_duration = state.animation_duration;
